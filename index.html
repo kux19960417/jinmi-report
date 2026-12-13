@@ -844,7 +844,7 @@
         </div>
       </section>
 
-      <!-- ===== 分頁 5：當月新品專區（自動讀取參數表當期主力機型） ===== -->
+      <!-- ===== 分頁 5：當月新品專區（每日銷量、每週對比、顏色熱度、門店達成） ===== -->
       <section id="tab-newprod" class="tab-panel hidden">
         <div class="section-label">
           <span id="npCampaignTitle">當期新品專案分析</span>
@@ -860,21 +860,21 @@
         <div class="card-panel">
           <div class="panel-header">
             <div>
-              <div class="panel-title">各機型銷售進度</div>
-              <div id="npHeaderSub" class="panel-sub">追蹤重點新品單機銷量與目標達成率（已自動排除保護殼配件）</div>
+              <div class="panel-title">各機型銷售進度（本週 vs 上週 &amp; 累計達標）</div>
+              <div id="npHeaderSub" class="panel-sub">自動讀取「參數」店目標與「品類銷售」每日單機台數（已排除保護殼配件）</div>
             </div>
             <div id="npStoreBadge" class="range-badge">--</div>
           </div>
           <div id="npCardsGrid" class="np-grid"></div>
         </div>
 
-        <!-- 新品專屬圖表：每日銷售趨勢 + 各門店達成率排行 -->
+        <!-- 圖表列 1：檔期每日銷售台數 + 每週對比（本週 vs 上週各店銷量） -->
         <div class="charts-grid" style="margin-bottom: 20px;">
           <div class="card-panel" style="margin-bottom: 0;">
             <div class="panel-header">
               <div>
-                <div class="panel-title">檔期每日銷售走勢</div>
-                <div id="npDailySub" class="panel-sub">觀察首發動能與每日各機型出貨台數</div>
+                <div class="panel-title">檔期每日銷售台數走勢</div>
+                <div id="npDailySub" class="panel-sub">每日各機型實際淨銷量（台）</div>
               </div>
             </div>
             <div class="chart-box"><canvas id="chartNpDaily"></canvas></div>
@@ -883,20 +883,72 @@
           <div class="card-panel" style="margin-bottom: 0;">
             <div class="panel-header">
               <div>
-                <div class="panel-title">各門店店目標達成率對比</div>
-                <div class="panel-sub">橫向比較各授權店新品推機進度</div>
+                <div class="panel-title">每週對比：各門店本週 vs 上週銷量</div>
+                <div id="npWowChartSub" class="panel-sub">對比兩週單機推機熱度變化</div>
               </div>
             </div>
-            <div class="chart-box"><canvas id="chartNpStore"></canvas></div>
+            <div class="chart-box"><canvas id="chartNpWow"></canvas></div>
           </div>
         </div>
 
-        <!-- 各門店新品達成明細表 -->
+        <!-- 顏色熱度分析專區（可切換累計 / 本週、全部 / 單機型） -->
         <div class="card-panel">
           <div class="panel-header">
             <div>
-              <div class="panel-title">各門店新品達成明細</div>
-              <div class="panel-sub">依本週台數、累計銷量與門店綜合目標即時核對</div>
+              <div class="panel-title">顏色熱度與機型配色分析</div>
+              <div id="npColorSub" class="panel-sub">一眼掌握各顏色受歡迎程度，協助門店備貨與展示調整</div>
+            </div>
+            <div class="controls-bar">
+              <select id="npColorPeriodSelect" class="ctrl-select">
+                <option value="all">檔期累計</option>
+                <option value="week">僅看本週</option>
+              </select>
+              <select id="npColorModelSelect" class="ctrl-select">
+                <option value="ALL">全部主力機型</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="npColorUpgradeNotice" class="hidden" style="padding:12px 14px;background:var(--surface-soft);border:1px dashed var(--border-strong);border-radius:10px;font-size:13px;color:var(--text-secondary);">
+            請將 Apps Script 更新為 <strong>v5</strong> 並選擇「建立新版本」重新部署，此處將自動顯示各顏色熱度長條圖、機型×顏色對照表與門店配色分布。
+          </div>
+
+          <div id="npColorBody">
+            <div class="charts-grid" style="margin-bottom: 18px;">
+              <div>
+                <div class="section-label"><span>顏色熱度排行（銷量台數與佔比）</span></div>
+                <div class="chart-box" style="height: 260px;"><canvas id="chartNpColor"></canvas></div>
+              </div>
+              <div>
+                <div class="section-label"><span>各門店店目標達成率對比</span></div>
+                <div class="chart-box" style="height: 260px;"><canvas id="chartNpStore"></canvas></div>
+              </div>
+            </div>
+
+            <div class="section-label" style="margin-top: 8px;"><span>機型 × 顏色 熱度明細</span></div>
+            <div class="table-wrap" style="margin-bottom: 18px;">
+              <table class="data-table">
+                <thead><tr id="npColorMatrixHead"></tr></thead>
+                <tbody id="npColorMatrixBody"></tbody>
+              </table>
+            </div>
+
+            <div class="section-label"><span>門店 × 顏色 熱度明細</span></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr id="npStoreColorHead"></tr></thead>
+                <tbody id="npStoreColorBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 各門店新品達成與週對比明細表 -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">各門店新品週對比與達成明細</div>
+              <div class="panel-sub">同時核對本週 vs 上週（WoW）、累計銷量與門店目標達成率</div>
             </div>
           </div>
           <div class="table-wrap">
@@ -909,12 +961,12 @@
           </div>
         </div>
 
-        <!-- 顏色 / 規格 SKU 熱銷排行（升級 Apps Script v4 自動解鎖） -->
+        <!-- 完整 SKU 規格熱銷排行 -->
         <div id="npSkuPanel" class="card-panel">
           <div class="panel-header">
             <div>
-              <div class="panel-title">顏色／規格（SKU）熱銷排行</div>
-              <div id="npSkuSub" class="panel-sub">分析最受歡迎的顏色與規格配置，輔助門店補貨與陳列</div>
+              <div class="panel-title">完整商品規格（SKU）熱銷排行</div>
+              <div id="npSkuSub" class="panel-sub">列出所有機型與顏色容量組合的實際台數與貢獻金額</div>
             </div>
           </div>
           <div id="npSkuContent"></div>
@@ -947,6 +999,8 @@
       wowStoreFilter: 'ALL',
       ecoStoreFilter: 'ALL',
       npStoreFilter: 'ALL',
+      npColorPeriod: 'all',
+      npColorModel: 'ALL',
       charts: {}
     };
 
@@ -1050,6 +1104,14 @@
 
       document.getElementById('trendModeSelect').addEventListener('change', () => renderChartsTab());
       document.getElementById('ecoSortSelect').addEventListener('change', () => renderEcoTab());
+      document.getElementById('npColorPeriodSelect').addEventListener('change', (e) => {
+        state.npColorPeriod = e.target.value;
+        renderNewProdTab();
+      });
+      document.getElementById('npColorModelSelect').addEventListener('change', (e) => {
+        state.npColorModel = e.target.value;
+        renderNewProdTab();
+      });
     }
 
     function showLockError(msg) {
@@ -1680,15 +1742,41 @@
     }
 
     // =========================================================
-    // 分頁 5：當月新品專區（獨立深度分析）
+    // 分頁 5：當月新品專區（每日台數、每週對比、顏色熱度、門店達成）
     // =========================================================
+    function getColorSwatch(colorName) {
+      const c = String(colorName || '');
+      if (c.includes('紅')) return '#B91C1C';
+      if (c.includes('藍')) return '#2563EB';
+      if (c.includes('白') || c.includes('銀')) return '#94A3B8';
+      if (c.includes('黑') || c.includes('灰')) return '#1E1D1B';
+      if (c.includes('綠')) return '#15803D';
+      if (c.includes('金') || c.includes('黃') || c.includes('橘')) return '#D97706';
+      if (c.includes('紫')) return '#7C3AED';
+      return '#FF6900';
+    }
+
+    function extractColorClient(prodName, modelName) {
+      let rest = String(prodName || '').trim();
+      if (modelName && rest.toLowerCase().startsWith(modelName.toLowerCase())) {
+        rest = rest.slice(modelName.length).trim();
+      }
+      const tokens = rest.split(/\s+/);
+      for (const t of tokens) {
+        if (!t) continue;
+        if (/^\d+(GB|TB|G|W|KG|吋)/i.test(t) || t === 'RAM' || t === 'ROM' || t === '5G') continue;
+        return t;
+      }
+      return '其他規格';
+    }
+
     function renderNewProdTab() {
       const stores = state.data.stores || [];
       const cw = state.validWeeks[state.selectedWeekIdx];
       const pw = state.validWeeks[state.selectedWeekIdx + 1];
       if (!cw) return;
 
-      const np = state.data.newProducts || { models: [], targets: {}, daily: [], skus: null };
+      const np = state.data.newProducts || { models: [], targets: {}, daily: [], skuDaily: null, skus: null };
       const models = np.models || [];
       const rows = np.daily || [];
 
@@ -1709,15 +1797,45 @@
       if (models.length === 0) {
         document.getElementById('npCampaignTitle').textContent = '當期新品專案分析';
         document.getElementById('npKpiGrid').innerHTML = '';
-        document.getElementById('npCardsGrid').innerHTML = '<p class="panel-sub">「參數」工作表尚未設定當期新品目標。</p>';
+        document.getElementById('npCardsGrid').innerHTML =
+          '<p class="panel-sub">尚未讀取到「參數」分頁的新品目標，請確認 Apps Script 已更新至 v5 並建立新版本部署。</p>';
         return;
       }
+
+      // 更新顏色篩選器裡的機型清單
+      const modelSel = document.getElementById('npColorModelSelect');
+      const expectedOpts = ['ALL', ...models.map((_, i) => String(i))];
+      if (!expectedOpts.includes(state.npColorModel)) state.npColorModel = 'ALL';
+      modelSel.innerHTML = `<option value="ALL">全部主力機型</option>` +
+        models.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+      modelSel.value = state.npColorModel;
+      document.getElementById('npColorPeriodSelect').value = state.npColorPeriod;
 
       const filterIdx = state.npStoreFilter === 'ALL' ? -1 : stores.indexOf(state.npStoreFilter);
       const targetStores = filterIdx === -1 ? stores : [stores[filterIdx]];
       const filteredRows = rows.filter(r => filterIdx === -1 || r[1] === filterIdx);
 
-      // 偵測檔期銷售起訖日期
+      // 整理 SKU 來源（相容 v5 skuDaily 與 v4 skus）
+      let normalizedSkuRows = [];
+      let hasSkuDate = false;
+      if (Array.isArray(np.skuDaily)) {
+        hasSkuDate = true;
+        // [date, storeIdx, modelIdx, prodName, color, qty, amt]
+        normalizedSkuRows = np.skuDaily.map(r => ({
+          d: r[0], sIdx: r[1], mIdx: r[2], name: r[3],
+          color: r[4] || extractColorClient(r[3], models[r[2]]),
+          qty: r[5], amt: r[6]
+        }));
+      } else if (Array.isArray(np.skus)) {
+        // [storeIdx, modelIdx, prodName, qty, amt]
+        normalizedSkuRows = np.skus.map(r => ({
+          d: '', sIdx: r[0], mIdx: r[1], name: r[2],
+          color: extractColorClient(r[2], models[r[1]]),
+          qty: r[3], amt: r[4]
+        }));
+      }
+
+      // 檔期起訖日期
       const npDates = filteredRows.map(r => r[0]).filter(Boolean).sort();
       const campStart = npDates[0] || '';
       const campEnd = npDates[npDates.length - 1] || '';
@@ -1732,7 +1850,6 @@
       const perModelQty = models.map(() => 0);
 
       filteredRows.forEach(r => {
-        // r = [date, storeIdx, modelIdx, qty, amt]
         totalCumQty += r[3];
         totalCumAmt += r[4];
         if (perModelQty[r[2]] !== undefined) perModelQty[r[2]] += r[3];
@@ -1750,7 +1867,7 @@
         if (tObj) totalStoreTarget += tObj.storeTarget || 0;
       });
 
-      // 計算同檔期內佔全部手機 GMV 與 SO 的貢獻比重
+      // 計算同檔期內佔手機總 GMV 與 SO 比重
       let campPhoneGmv = 0, campPhoneSo = 0;
       if (campStart && campEnd) {
         const campDaily = filterByRange(campStart, campEnd, filterIdx === -1 ? null : stores[filterIdx]);
@@ -1764,14 +1881,29 @@
       const weekDelta = calcDelta(totalWeekQty, totalPrevQty);
       const combCls = rateClass(combinedPct);
 
-      // 找出主力佔比最高機型
-      const mixSummary = models.map((m, idx) => {
-        const pct = totalCumQty > 0 ? (perModelQty[idx] / totalCumQty * 100).toFixed(1) : '0.0';
-        const shortM = m.replace(/^Xiaomi\s+/i, '');
-        return `${shortM} ${pct}%`;
-      }).join(' · ');
-      const topModelIdx = perModelQty.indexOf(Math.max(...perModelQty));
-      const topModelPct = totalCumQty > 0 ? (perModelQty[topModelIdx] / totalCumQty * 100).toFixed(1) : '0.0';
+      // 計算最熱門顏色（供第 4 張 KPI 卡顯示）
+      let topColorLabel = '—', topColorSub = '';
+      if (normalizedSkuRows.length > 0) {
+        const cMap = {};
+        let cSum = 0;
+        normalizedSkuRows.forEach(r => {
+          if (filterIdx !== -1 && r.sIdx !== filterIdx) return;
+          cMap[r.color] = (cMap[r.color] || 0) + r.qty;
+          cSum += r.qty;
+        });
+        const sortedColors = Object.entries(cMap).sort((a, b) => b[1] - a[1]);
+        if (sortedColors.length > 0) {
+          const [bestC, bestQ] = sortedColors[0];
+          const bestPct = cSum > 0 ? (bestQ / cSum * 100).toFixed(1) : '0.0';
+          topColorLabel = `${bestC} ${bestPct}%`;
+          topColorSub = sortedColors.slice(0, 3).map(([cn, q]) => `${cn} ${q}台`).join(' · ');
+        }
+      } else {
+        const topModelIdx = perModelQty.indexOf(Math.max(...perModelQty));
+        const topModelPct = totalCumQty > 0 ? (perModelQty[topModelIdx] / totalCumQty * 100).toFixed(1) : '0.0';
+        topColorLabel = `${models[topModelIdx].replace(/^Xiaomi\s+/i, '')} ${topModelPct}%`;
+        topColorSub = models.map((m, idx) => `${m.replace(/^Xiaomi\s+/i, '')} ${perModelQty[idx]}台`).join(' · ');
+      }
 
       document.getElementById('npKpiGrid').innerHTML = `
         <div class="kpi-card">
@@ -1806,11 +1938,11 @@
 
         <div class="kpi-card">
           <div class="kpi-title">
-            <span>主力機型佔比</span>
-            <span class="delta flat">共 ${models.length} 款</span>
+            <span>${normalizedSkuRows.length > 0 ? '最熱銷顏色冠軍' : '主力機型佔比'}</span>
+            <span class="delta flat">${models.length} 款主力</span>
           </div>
-          <div class="kpi-value" style="font-size:22px;">${models[topModelIdx].replace(/^Xiaomi\s+/i, '')} ${topModelPct}%</div>
-          <div class="kpi-sub">${mixSummary}</div>
+          <div class="kpi-value" style="font-size:22px;">${topColorLabel}</div>
+          <div class="kpi-sub">${topColorSub}</div>
         </div>
       `;
 
@@ -1866,7 +1998,7 @@
         `;
       }).join('');
 
-      // 圖表 1：檔期每日銷售走勢（堆疊長條）
+      // 圖表 1：檔期每日銷售台數走勢（堆疊長條）
       const uniqueDates = Array.from(new Set(filteredRows.map(r => r[0]))).sort();
       const modelPalette = ['#FF6900', '#1E1D1B', '#2563EB', '#059669'];
       const dailyDatasets = models.map((m, mIdx) => ({
@@ -1898,7 +2030,45 @@
         }
       });
 
-      // 圖表 2：各門店店目標達成率對比
+      // 圖表 2：每週對比（本週 vs 上週各店銷量）
+      document.getElementById('npWowChartSub').textContent = pw
+        ? `本週 ${cw.code} (${cw.range}) vs 上週 ${pw.code} (${pw.range})`
+        : `本週 ${cw.code} (${cw.range})`;
+
+      const storeWowStats = stores.map((s, sIdx) => {
+        let curQ = 0, prevQ = 0;
+        rows.forEach(r => {
+          if (r[1] !== sIdx) return;
+          if (r[0] >= cw.start && r[0] <= cw.end) curQ += r[3];
+          if (pw && r[0] >= pw.start && r[0] <= pw.end) prevQ += r[3];
+        });
+        return { name: shortStore(s), curQ, prevQ };
+      });
+
+      destroyChart('npWow');
+      state.charts.npWow = new Chart(document.getElementById('chartNpWow'), {
+        type: 'bar',
+        data: {
+          labels: storeWowStats.map(x => x.name),
+          datasets: [
+            { label: `本週 (${cw.code})`, data: storeWowStats.map(x => x.curQ), backgroundColor: '#FF6900', borderRadius: 5 },
+            { label: `上週 (${pw ? pw.code : '--'})`, data: storeWowStats.map(x => x.prevQ), backgroundColor: '#D6D2C7', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} 台` } }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#EFECE5' }, title: { display: true, text: '銷量 (台)' } }
+          }
+        }
+      });
+
+      // 圖表 3：各門店店目標達成率對比
       const storeRank = stores.map((s, sIdx) => {
         const tObj = np.targets[s] || { models: [], storeTarget: 0 };
         const cum = rows.filter(r => r[1] === sIdx).reduce((acc, r) => acc + r[3], 0);
@@ -1934,89 +2104,133 @@
         }
       });
 
-      // 各店新品達成明細表
-      const headEl = document.getElementById('npTableHead');
-      headEl.innerHTML = `
-        <th>門店</th>
-        ${models.map(m => `<th>${m}<br><span style="font-weight:400;">本週 / 累計(目標)</span></th>`).join('')}
-        <th>合計累計 / 店目標</th>
-        <th>綜合達成率</th>
-      `;
-
-      let grandCum = 0, grandTgt = 0;
-      const bodyRows = stores.map((s, sIdx) => {
-        const tObj = np.targets[s] || { models: [], storeTarget: 0 };
-        let sCumTotal = 0;
-        const cols = models.map((m, mIdx) => {
-          let wq = 0, cq = 0;
-          rows.forEach(r => {
-            if (r[1] === sIdx && r[2] === mIdx) {
-              cq += r[3];
-              if (r[0] >= cw.start && r[0] <= cw.end) wq += r[3];
-            }
-          });
-          sCumTotal += cq;
-          const mt = tObj.models[mIdx] || 0;
-          const mp = mt > 0 ? (cq / mt * 100).toFixed(0) + '%' : '-';
-          return `<td><strong>${cq}</strong> / ${mt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${wq} 台</div></td>`;
-        }).join('');
-
-        const st = tObj.storeTarget || 0;
-        grandCum += sCumTotal;
-        grandTgt += st;
-        const sp = st > 0 ? (sCumTotal / st) * 100 : 0;
-        const cls = rateClass(sp);
-        return `
-          <tr>
-            <td><strong>${shortStore(s)}</strong></td>
-            ${cols}
-            <td><strong>${sCumTotal}</strong> / ${st} 台</td>
-            <td><span class="rate-pill ${cls}">${sp.toFixed(1)}%</span></td>
-          </tr>
-        `;
-      }).join('');
-
-      const modelTotCols = models.map((m, mIdx) => {
-        let mWeek = 0, mCum = 0, mTgt = 0;
-        stores.forEach((s, sIdx) => {
-          const tObj = np.targets[s];
-          if (tObj && tObj.models && tObj.models[mIdx] !== undefined) mTgt += tObj.models[mIdx];
-          rows.forEach(r => {
-            if (r[1] === sIdx && r[2] === mIdx) {
-              mCum += r[3];
-              if (r[0] >= cw.start && r[0] <= cw.end) mWeek += r[3];
-            }
-          });
-        });
-        const mp = mTgt > 0 ? (mCum / mTgt * 100).toFixed(0) + '%' : '-';
-        return `<td>${mCum} / ${mTgt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${mWeek} 台</div></td>`;
-      }).join('');
-
-      const gp = grandTgt > 0 ? (grandCum / grandTgt) * 100 : 0;
-      document.getElementById('npTableBody').innerHTML = bodyRows + `
-        <tr class="total-row">
-          <td>4 店合計</td>
-          ${modelTotCols}
-          <td>${grandCum} / ${grandTgt} 台</td>
-          <td><span class="rate-pill ${rateClass(gp)}">${gp.toFixed(1)}%</span></td>
-        </tr>
-      `;
-
-      // 顏色／規格 SKU 排行（若後端已更新至 v4 自動顯示）
+      // 顏色熱度專區（圖表 + 機型×顏色 + 門店×顏色 + 完整 SKU 排行）
+      const noticeEl = document.getElementById('npColorUpgradeNotice');
+      const bodyEl = document.getElementById('npColorBody');
       const skuContainer = document.getElementById('npSkuContent');
-      if (!Array.isArray(np.skus)) {
-        skuContainer.innerHTML = `<div class="panel-sub" style="padding:12px 14px;background:var(--surface-soft);border:1px dashed var(--border-strong);border-radius:10px;">
-          目前後端為 v3 版本，僅傳回機型合計數據。若想查看各顏色／規格（如絲絨紅、星空藍、白色、黑色）的精準銷售排行，將 Apps Script 更新為 <strong>v4</strong> 並重新部署「建立新版本」後，此區塊將自動解鎖顯示。
-        </div>`;
+
+      if (normalizedSkuRows.length === 0) {
+        noticeEl.classList.remove('hidden');
+        bodyEl.classList.add('hidden');
+        skuContainer.innerHTML = '<p class="panel-sub">更新 Apps Script 至 v5 並建立新版本後，將自動顯示各顏色與 SKU 銷售排行。</p>';
       } else {
-        // skus = [[storeIdx, modelIdx, prodName, qty, amt], ...]
+        noticeEl.classList.add('hidden');
+        bodyEl.classList.remove('hidden');
+
+        // 依「累計 / 本週」與「門店」與「機型」篩選
+        const periodFilteredSku = normalizedSkuRows.filter(r => {
+          if (state.npColorPeriod === 'week' && hasSkuDate) {
+            if (r.d < cw.start || r.d > cw.end) return false;
+          }
+          return true;
+        });
+
+        const colorChartSku = periodFilteredSku.filter(r => {
+          if (filterIdx !== -1 && r.sIdx !== filterIdx) return false;
+          if (state.npColorModel !== 'ALL' && r.mIdx !== Number(state.npColorModel)) return false;
+          return true;
+        });
+
+        const colorTotals = {};
+        let colorSum = 0;
+        colorChartSku.forEach(r => {
+          colorTotals[r.color] = (colorTotals[r.color] || 0) + r.qty;
+          colorSum += r.qty;
+        });
+        const sortedColors = Object.entries(colorTotals).sort((a, b) => b[1] - a[1]);
+
+        destroyChart('npColor');
+        state.charts.npColor = new Chart(document.getElementById('chartNpColor'), {
+          type: 'bar',
+          data: {
+            labels: sortedColors.map(([c, q]) => `${c} (${colorSum > 0 ? (q / colorSum * 100).toFixed(1) : '0.0'}%)`),
+            datasets: [{
+              label: '銷量 (台)',
+              data: sortedColors.map(([, q]) => q),
+              backgroundColor: sortedColors.map(([c]) => getColorSwatch(c)),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.x} 台（佔比 ${colorSum > 0 ? (ctx.parsed.x / colorSum * 100).toFixed(1) : '0.0'}%）` } }
+            },
+            scales: {
+              x: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#EFECE5' } },
+              y: { grid: { display: false } }
+            }
+          }
+        });
+
+        // 蒐集所有出現過的顏色（依全體熱度排序）
+        const allColorCount = {};
+        periodFilteredSku.forEach(r => {
+          allColorCount[r.color] = (allColorCount[r.color] || 0) + r.qty;
+        });
+        const allColors = Object.entries(allColorCount).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+
+        // 機型 × 顏色 矩陣表
+        document.getElementById('npColorMatrixHead').innerHTML =
+          `<th>機型</th>${allColors.map(c => `<th>${c}</th>`).join('')}<th>合計</th>`;
+        const modelColorRows = models.map((m, mIdx) => {
+          let rowSum = 0;
+          const cells = allColors.map(c => {
+            const q = periodFilteredSku
+              .filter(r => r.mIdx === mIdx && r.color === c && (filterIdx === -1 || r.sIdx === filterIdx))
+              .reduce((acc, r) => acc + r.qty, 0);
+            rowSum += q;
+            return `<td>${q > 0 ? `<strong>${q} 台</strong>` : '<span class="metric-row-sub">0</span>'}</td>`;
+          }).join('');
+          return `<tr><td><strong>${m}</strong></td>${cells}<td><strong>${rowSum} 台</strong></td></tr>`;
+        }).join('');
+        const modelColorTotCells = allColors.map(c => {
+          const q = periodFilteredSku
+            .filter(r => r.color === c && (filterIdx === -1 || r.sIdx === filterIdx))
+            .reduce((acc, r) => acc + r.qty, 0);
+          return `<td>${q} 台</td>`;
+        }).join('');
+        const mcGrand = periodFilteredSku
+          .filter(r => filterIdx === -1 || r.sIdx === filterIdx)
+          .reduce((acc, r) => acc + r.qty, 0);
+        document.getElementById('npColorMatrixBody').innerHTML = modelColorRows +
+          `<tr class="total-row"><td>合計</td>${modelColorTotCells}<td>${mcGrand} 台</td></tr>`;
+
+        // 門店 × 顏色 矩陣表
+        document.getElementById('npStoreColorHead').innerHTML =
+          `<th>門店</th>${allColors.map(c => `<th>${c}</th>`).join('')}<th>合計</th>`;
+        const storeColorRows = stores.map((s, sIdx) => {
+          let rowSum = 0;
+          const cells = allColors.map(c => {
+            const q = periodFilteredSku
+              .filter(r => r.sIdx === sIdx && r.color === c && (state.npColorModel === 'ALL' || r.mIdx === Number(state.npColorModel)))
+              .reduce((acc, r) => acc + r.qty, 0);
+            rowSum += q;
+            return `<td>${q > 0 ? `<strong>${q} 台</strong>` : '<span class="metric-row-sub">0</span>'}</td>`;
+          }).join('');
+          return `<tr><td><strong>${shortStore(s)}</strong></td>${cells}<td><strong>${rowSum} 台</strong></td></tr>`;
+        }).join('');
+        const storeColorTotCells = allColors.map(c => {
+          const q = periodFilteredSku
+            .filter(r => r.color === c && (state.npColorModel === 'ALL' || r.mIdx === Number(state.npColorModel)))
+            .reduce((acc, r) => acc + r.qty, 0);
+          return `<td>${q} 台</td>`;
+        }).join('');
+        const scGrand = periodFilteredSku
+          .filter(r => state.npColorModel === 'ALL' || r.mIdx === Number(state.npColorModel))
+          .reduce((acc, r) => acc + r.qty, 0);
+        document.getElementById('npStoreColorBody').innerHTML = storeColorRows +
+          `<tr class="total-row"><td>4 店合計</td>${storeColorTotCells}<td>${scGrand} 台</td></tr>`;
+
+        // 完整 SKU 熱銷排行表
         const skuMap = {};
-        np.skus.forEach(item => {
-          if (filterIdx !== -1 && item[0] !== filterIdx) return;
-          const key = item[2];
-          if (!skuMap[key]) skuMap[key] = { name: key, model: models[item[1]] || '', qty: 0, amt: 0 };
-          skuMap[key].qty += item[3];
-          skuMap[key].amt += item[4];
+        colorChartSku.forEach(r => {
+          if (!skuMap[r.name]) skuMap[r.name] = { name: r.name, color: r.color, qty: 0, amt: 0 };
+          skuMap[r.name].qty += r.qty;
+          skuMap[r.name].amt += r.amt;
         });
         const skuList = Object.values(skuMap).sort((a, b) => b.qty - a.qty);
         const skuTotalQty = skuList.reduce((acc, x) => acc + x.qty, 0);
@@ -2031,18 +2245,21 @@
                   <tr>
                     <th>排行</th>
                     <th style="text-align:left;">商品規格（顏色 / 容量）</th>
-                    <th>累計銷量</th>
-                    <th>銷量佔比</th>
-                    <th>累計金額</th>
+                    <th>顏色</th>
+                    <th>銷量</th>
+                    <th>佔比</th>
+                    <th>銷售金額</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${skuList.map((x, i) => {
                     const share = skuTotalQty > 0 ? (x.qty / skuTotalQty * 100) : 0;
+                    const sw = getColorSwatch(x.color);
                     return `
                       <tr>
                         <td><strong>#${i + 1}</strong></td>
                         <td style="text-align:left;">${x.name}</td>
+                        <td><span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:50%;background:${sw};display:inline-block;"></span>${x.color}</span></td>
                         <td><strong>${fmtInt(x.qty)} 台</strong></td>
                         <td>
                           <span>${share.toFixed(1)}%</span>
@@ -2060,6 +2277,79 @@
           `;
         }
       }
+
+      // 各門店新品達成與週對比明細表
+      const headEl = document.getElementById('npTableHead');
+      headEl.innerHTML = `
+        <th>門店</th>
+        ${models.map(m => `<th>${m}<br><span style="font-weight:400;">累計/目標｜本週(上週)</span></th>`).join('')}
+        <th>本週 vs 上週合計</th>
+        <th>累計 / 店目標</th>
+        <th>綜合達成率</th>
+      `;
+
+      let grandCum = 0, grandTgt = 0, grandWeek = 0, grandPrev = 0;
+      const bodyRows = stores.map((s, sIdx) => {
+        const tObj = np.targets[s] || { models: [], storeTarget: 0 };
+        let sCumTotal = 0, sWeekTotal = 0, sPrevTotal = 0;
+        const cols = models.map((m, mIdx) => {
+          let wq = 0, pq = 0, cq = 0;
+          rows.forEach(r => {
+            if (r[1] === sIdx && r[2] === mIdx) {
+              cq += r[3];
+              if (r[0] >= cw.start && r[0] <= cw.end) wq += r[3];
+              if (pw && r[0] >= pw.start && r[0] <= pw.end) pq += r[3];
+            }
+          });
+          sCumTotal += cq; sWeekTotal += wq; sPrevTotal += pq;
+          const mt = tObj.models[mIdx] || 0;
+          const mp = mt > 0 ? (cq / mt * 100).toFixed(0) + '%' : '-';
+          return `<td><strong>${cq}</strong> / ${mt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${wq} / 上週 ${pq}</div></td>`;
+        }).join('');
+
+        const st = tObj.storeTarget || 0;
+        grandCum += sCumTotal; grandTgt += st; grandWeek += sWeekTotal; grandPrev += sPrevTotal;
+        const sp = st > 0 ? (sCumTotal / st) * 100 : 0;
+        const swDelta = calcDelta(sWeekTotal, sPrevTotal);
+        return `
+          <tr>
+            <td><strong>${shortStore(s)}</strong></td>
+            ${cols}
+            <td><strong>${sWeekTotal} 台</strong> <span class="delta ${swDelta.cls}" style="font-size:11px;">${swDelta.text}</span><div class="metric-row-sub">上週 ${sPrevTotal} 台</div></td>
+            <td><strong>${sCumTotal}</strong> / ${st} 台</td>
+            <td><span class="rate-pill ${rateClass(sp)}">${sp.toFixed(1)}%</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const modelTotCols = models.map((m, mIdx) => {
+        let mWeek = 0, mPrev = 0, mCum = 0, mTgt = 0;
+        stores.forEach((s, sIdx) => {
+          const tObj = np.targets[s];
+          if (tObj && tObj.models && tObj.models[mIdx] !== undefined) mTgt += tObj.models[mIdx];
+          rows.forEach(r => {
+            if (r[1] === sIdx && r[2] === mIdx) {
+              mCum += r[3];
+              if (r[0] >= cw.start && r[0] <= cw.end) mWeek += r[3];
+              if (pw && r[0] >= pw.start && r[0] <= pw.end) mPrev += r[3];
+            }
+          });
+        });
+        const mp = mTgt > 0 ? (mCum / mTgt * 100).toFixed(0) + '%' : '-';
+        return `<td>${mCum} / ${mTgt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${mWeek} / 上週 ${mPrev}</div></td>`;
+      }).join('');
+
+      const gp = grandTgt > 0 ? (grandCum / grandTgt) * 100 : 0;
+      const gwDelta = calcDelta(grandWeek, grandPrev);
+      document.getElementById('npTableBody').innerHTML = bodyRows + `
+        <tr class="total-row">
+          <td>4 店合計</td>
+          ${modelTotCols}
+          <td>${grandWeek} 台 <span class="delta ${gwDelta.cls}" style="font-size:11px;">${gwDelta.text}</span><div class="metric-row-sub">上週 ${grandPrev} 台</div></td>
+          <td>${grandCum} / ${grandTgt} 台</td>
+          <td><span class="rate-pill ${rateClass(gp)}">${gp.toFixed(1)}%</span></td>
+        </tr>
+      `;
     }
 
     function renderEco12Section(stores, filterIdx, cw, pw) {
