@@ -698,7 +698,8 @@
         <button class="tab-btn active" data-tab="wow">週對週分析</button>
         <button class="tab-btn" data-tab="month">月達成</button>
         <button class="tab-btn" data-tab="charts">圖表總覽</button>
-        <button class="tab-btn" data-tab="eco">生態與新品</button>
+        <button class="tab-btn" data-tab="eco">生態產品</button>
+        <button class="tab-btn" data-tab="newprod">當月新品</button>
       </nav>
 
       <!-- ===== 分頁 1：週對週分析 ===== -->
@@ -791,32 +792,12 @@
         </div>
       </section>
 
-      <!-- ===== 分頁 4：生態產品與新品追蹤 ===== -->
+      <!-- ===== 分頁 4：生態產品（12 大品類專區） ===== -->
       <section id="tab-eco" class="tab-panel hidden">
         <div class="section-label">
-          <span>門店篩選（同步套用至新品追蹤與 12 品類報表）</span>
+          <span>門店篩選（套用至 12 大生態品類報表與圖表）</span>
         </div>
         <div id="ecoStorePills" class="pill-row"></div>
-
-        <!-- 新品追蹤區塊 -->
-        <div class="card-panel">
-          <div class="panel-header">
-            <div>
-              <div class="panel-title">重點新品銷售追蹤</div>
-              <div id="npHeaderSub" class="panel-sub">追蹤重點新品單機銷量與目標達成率（已自動排除保護殼配件）</div>
-            </div>
-            <div id="npStoreBadge" class="range-badge">--</div>
-          </div>
-          <div id="npCardsGrid" class="np-grid"></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr id="npTableHead"></tr>
-              </thead>
-              <tbody id="npTableBody"></tbody>
-            </table>
-          </div>
-        </div>
 
         <!-- 生態 12 品類區塊 -->
         <div class="card-panel">
@@ -862,6 +843,83 @@
           <div class="chart-box" style="height: 360px;"><canvas id="chartEco"></canvas></div>
         </div>
       </section>
+
+      <!-- ===== 分頁 5：當月新品專區（自動讀取參數表當期主力機型） ===== -->
+      <section id="tab-newprod" class="tab-panel hidden">
+        <div class="section-label">
+          <span id="npCampaignTitle">當期新品專案分析</span>
+          <span id="npCampaignRange"></span>
+        </div>
+
+        <div id="npStorePills" class="pill-row"></div>
+
+        <!-- 新品 4 大核心 KPI -->
+        <div id="npKpiGrid" class="kpi-grid"></div>
+
+        <!-- 各機型單機進度卡片 -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">各機型銷售進度</div>
+              <div id="npHeaderSub" class="panel-sub">追蹤重點新品單機銷量與目標達成率（已自動排除保護殼配件）</div>
+            </div>
+            <div id="npStoreBadge" class="range-badge">--</div>
+          </div>
+          <div id="npCardsGrid" class="np-grid"></div>
+        </div>
+
+        <!-- 新品專屬圖表：每日銷售趨勢 + 各門店達成率排行 -->
+        <div class="charts-grid" style="margin-bottom: 20px;">
+          <div class="card-panel" style="margin-bottom: 0;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">檔期每日銷售走勢</div>
+                <div id="npDailySub" class="panel-sub">觀察首發動能與每日各機型出貨台數</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartNpDaily"></canvas></div>
+          </div>
+
+          <div class="card-panel" style="margin-bottom: 0;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">各門店店目標達成率對比</div>
+                <div class="panel-sub">橫向比較各授權店新品推機進度</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartNpStore"></canvas></div>
+          </div>
+        </div>
+
+        <!-- 各門店新品達成明細表 -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">各門店新品達成明細</div>
+              <div class="panel-sub">依本週台數、累計銷量與門店綜合目標即時核對</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr id="npTableHead"></tr>
+              </thead>
+              <tbody id="npTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 顏色 / 規格 SKU 熱銷排行（升級 Apps Script v4 自動解鎖） -->
+        <div id="npSkuPanel" class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">顏色／規格（SKU）熱銷排行</div>
+              <div id="npSkuSub" class="panel-sub">分析最受歡迎的顏色與規格配置，輔助門店補貨與陳列</div>
+            </div>
+          </div>
+          <div id="npSkuContent"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -874,7 +932,7 @@
      * 範例：const API_URL = 'https://script.google.com/macros/s/AKfycbxxxx/exec';
      * ============================================================
      */
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyptQ1hkGZ7H-q00s_o7Nvu1QF62srRef_upA36b3lPrft0-XcH7sAjyx1jEvj3xJTP/exec';
+    const API_URL = '請貼上你的資料接口網址';
 
     // ===== 狀態管理 =====
     const state = {
@@ -888,6 +946,7 @@
       activeTab: 'wow',
       wowStoreFilter: 'ALL',
       ecoStoreFilter: 'ALL',
+      npStoreFilter: 'ALL',
       charts: {}
     };
 
@@ -1181,6 +1240,7 @@
       else if (state.activeTab === 'month') renderMonthTab();
       else if (state.activeTab === 'charts') renderChartsTab();
       else if (state.activeTab === 'eco') renderEcoTab();
+      else if (state.activeTab === 'newprod') renderNewProdTab();
     }
 
     // =========================================================
@@ -1594,7 +1654,7 @@
     }
 
     // =========================================================
-    // 分頁 4：生態產品 12 品類 & 新品追蹤
+    // 分頁 4：生態產品（12 品類專區）
     // =========================================================
     function renderEcoTab() {
       const stores = state.data.stores || [];
@@ -1602,10 +1662,9 @@
       const pw = state.validWeeks[state.selectedWeekIdx + 1];
       if (!cw) return;
 
-      // 門店快選按鈕
       const pillsEl = document.getElementById('ecoStorePills');
       pillsEl.innerHTML = ['ALL', ...stores].map(s => {
-        const label = s === 'ALL' ? '全部門店 (4)' : shortStore(s);
+        const label = s === 'ALL' ? `全部門店 (${stores.length})` : shortStore(s);
         const active = state.ecoStoreFilter === s ? 'active' : '';
         return `<button class="pill-btn ${active}" data-store="${s}">${label}</button>`;
       }).join('');
@@ -1617,42 +1676,163 @@
       });
 
       const filterIdx = state.ecoStoreFilter === 'ALL' ? -1 : stores.indexOf(state.ecoStoreFilter);
-      renderNewProductsSection(stores, filterIdx, cw, pw);
       renderEco12Section(stores, filterIdx, cw, pw);
     }
 
-    function renderNewProductsSection(stores, filterIdx, cw, pw) {
-      const np = state.data.newProducts || { models: [], targets: {}, daily: [] };
+    // =========================================================
+    // 分頁 5：當月新品專區（獨立深度分析）
+    // =========================================================
+    function renderNewProdTab() {
+      const stores = state.data.stores || [];
+      const cw = state.validWeeks[state.selectedWeekIdx];
+      const pw = state.validWeeks[state.selectedWeekIdx + 1];
+      if (!cw) return;
+
+      const np = state.data.newProducts || { models: [], targets: {}, daily: [], skus: null };
       const models = np.models || [];
       const rows = np.daily || [];
 
+      // 門店快選按鈕
+      const pillsEl = document.getElementById('npStorePills');
+      pillsEl.innerHTML = ['ALL', ...stores].map(s => {
+        const label = s === 'ALL' ? `全部門店 (${stores.length})` : shortStore(s);
+        const active = state.npStoreFilter === s ? 'active' : '';
+        return `<button class="pill-btn ${active}" data-store="${s}">${label}</button>`;
+      }).join('');
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.npStoreFilter = btn.dataset.store;
+          renderNewProdTab();
+        });
+      });
+
       if (models.length === 0) {
-        document.getElementById('npCardsGrid').innerHTML = '<p class="panel-sub">「參數」工作表尚未設定新品目標。</p>';
+        document.getElementById('npCampaignTitle').textContent = '當期新品專案分析';
+        document.getElementById('npKpiGrid').innerHTML = '';
+        document.getElementById('npCardsGrid').innerHTML = '<p class="panel-sub">「參數」工作表尚未設定當期新品目標。</p>';
         return;
       }
 
+      const filterIdx = state.npStoreFilter === 'ALL' ? -1 : stores.indexOf(state.npStoreFilter);
       const targetStores = filterIdx === -1 ? stores : [stores[filterIdx]];
-      let totalStoreTarget = 0;
-      let totalCumAllModels = 0;
+      const filteredRows = rows.filter(r => filterIdx === -1 || r[1] === filterIdx);
 
-      const modelCardsHtml = models.map((modelName, mIdx) => {
+      // 偵測檔期銷售起訖日期
+      const npDates = filteredRows.map(r => r[0]).filter(Boolean).sort();
+      const campStart = npDates[0] || '';
+      const campEnd = npDates[npDates.length - 1] || '';
+
+      document.getElementById('npCampaignTitle').textContent =
+        `當期主力新品專區：${models.join(' / ')}（${filterIdx === -1 ? '4 店合計' : shortStore(stores[filterIdx])}）`;
+      document.getElementById('npCampaignRange').textContent =
+        campStart ? `累計銷售區間：${campStart} ~ ${campEnd}（共 ${new Set(npDates).size} 個銷售日）` : '尚無銷售紀錄';
+
+      // 計算整體 KPI
+      let totalCumQty = 0, totalCumAmt = 0, totalWeekQty = 0, totalWeekAmt = 0, totalPrevQty = 0, totalStoreTarget = 0;
+      const perModelQty = models.map(() => 0);
+
+      filteredRows.forEach(r => {
+        // r = [date, storeIdx, modelIdx, qty, amt]
+        totalCumQty += r[3];
+        totalCumAmt += r[4];
+        if (perModelQty[r[2]] !== undefined) perModelQty[r[2]] += r[3];
+        if (r[0] >= cw.start && r[0] <= cw.end) {
+          totalWeekQty += r[3];
+          totalWeekAmt += r[4];
+        }
+        if (pw && r[0] >= pw.start && r[0] <= pw.end) {
+          totalPrevQty += r[3];
+        }
+      });
+
+      targetStores.forEach(s => {
+        const tObj = np.targets[s];
+        if (tObj) totalStoreTarget += tObj.storeTarget || 0;
+      });
+
+      // 計算同檔期內佔全部手機 GMV 與 SO 的貢獻比重
+      let campPhoneGmv = 0, campPhoneSo = 0;
+      if (campStart && campEnd) {
+        const campDaily = filterByRange(campStart, campEnd, filterIdx === -1 ? null : stores[filterIdx]);
+        const campSum = sumDaily(campDaily);
+        campPhoneGmv = campSum.phoneGmv;
+        campPhoneSo = campSum.phoneSo;
+      }
+      const gmvShare = campPhoneGmv > 0 ? (totalCumAmt / campPhoneGmv) * 100 : 0;
+      const soShare = campPhoneSo > 0 ? (totalCumQty / campPhoneSo) * 100 : 0;
+      const combinedPct = totalStoreTarget > 0 ? (totalCumQty / totalStoreTarget) * 100 : 0;
+      const weekDelta = calcDelta(totalWeekQty, totalPrevQty);
+      const combCls = rateClass(combinedPct);
+
+      // 找出主力佔比最高機型
+      const mixSummary = models.map((m, idx) => {
+        const pct = totalCumQty > 0 ? (perModelQty[idx] / totalCumQty * 100).toFixed(1) : '0.0';
+        const shortM = m.replace(/^Xiaomi\s+/i, '');
+        return `${shortM} ${pct}%`;
+      }).join(' · ');
+      const topModelIdx = perModelQty.indexOf(Math.max(...perModelQty));
+      const topModelPct = totalCumQty > 0 ? (perModelQty[topModelIdx] / totalCumQty * 100).toFixed(1) : '0.0';
+
+      document.getElementById('npKpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-title">
+            <span>新品累計銷量</span>
+            <span class="rate-pill ${combCls}">達成 ${combinedPct.toFixed(1)}%</span>
+          </div>
+          <div class="kpi-value">${fmtInt(totalCumQty)} 台</div>
+          <div class="kpi-sub">店目標 ${fmtInt(totalStoreTarget)} 台 · 剩餘 ${Math.max(0, totalStoreTarget - totalCumQty)} 台</div>
+          <div class="progress-track">
+            <div class="progress-fill accent" style="width:${Math.min(100, combinedPct)}%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card" title="${fmtFull(totalCumAmt)}">
+          <div class="kpi-title">
+            <span>新品累計金額</span>
+            <span class="rate-pill good">佔手機 ${gmvShare.toFixed(1)}%</span>
+          </div>
+          <div class="kpi-value">${fmtCompact(totalCumAmt)}</div>
+          <div class="kpi-sub">同檔期手機銷量佔比 ${soShare.toFixed(1)}%（${fmtInt(totalCumQty)}/${fmtInt(campPhoneSo)} 台）</div>
+        </div>
+
+        <div class="kpi-card" title="${fmtFull(totalWeekAmt)}">
+          <div class="kpi-title">
+            <span>本週新品銷量 (${cw.code})</span>
+            <span class="delta ${weekDelta.cls}">${weekDelta.text}</span>
+          </div>
+          <div class="kpi-value">${fmtInt(totalWeekQty)} 台</div>
+          <div class="kpi-sub">上週 ${fmtInt(totalPrevQty)} 台 · 本週金額 ${fmtCompact(totalWeekAmt)}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-title">
+            <span>主力機型佔比</span>
+            <span class="delta flat">共 ${models.length} 款</span>
+          </div>
+          <div class="kpi-value" style="font-size:22px;">${models[topModelIdx].replace(/^Xiaomi\s+/i, '')} ${topModelPct}%</div>
+          <div class="kpi-sub">${mixSummary}</div>
+        </div>
+      `;
+
+      // 各機型進度卡片
+      document.getElementById('npStoreBadge').textContent =
+        `${filterIdx === -1 ? '4 店合計' : shortStore(stores[filterIdx])}綜合達成：${fmtInt(totalCumQty)} / ${fmtInt(totalStoreTarget)} 台（${combinedPct.toFixed(1)}%）`;
+
+      document.getElementById('npCardsGrid').innerHTML = models.map((modelName, mIdx) => {
         let wCurr = 0, wPrev = 0, cumQty = 0, cumAmt = 0, tgt = 0;
         targetStores.forEach(s => {
           const tObj = np.targets[s];
           if (tObj && tObj.models && tObj.models[mIdx] !== undefined) tgt += tObj.models[mIdx];
         });
 
-        rows.forEach(r => {
-          // r = [date, storeIdx, modelIdx, qty, amt]
+        filteredRows.forEach(r => {
           if (r[2] !== mIdx) return;
-          if (filterIdx !== -1 && r[1] !== filterIdx) return;
           cumQty += r[3];
           cumAmt += r[4];
           if (r[0] >= cw.start && r[0] <= cw.end) wCurr += r[3];
           if (pw && r[0] >= pw.start && r[0] <= pw.end) wPrev += r[3];
         });
 
-        totalCumAllModels += cumQty;
         const pct = tgt > 0 ? (cumQty / tgt) * 100 : 0;
         const d = calcDelta(wCurr, wPrev);
         const cls = rateClass(pct);
@@ -1686,16 +1866,75 @@
         `;
       }).join('');
 
-      targetStores.forEach(s => {
-        const tObj = np.targets[s];
-        if (tObj) totalStoreTarget += tObj.storeTarget || 0;
-      });
-      const combinedPct = totalStoreTarget > 0 ? (totalCumAllModels / totalStoreTarget) * 100 : 0;
-      document.getElementById('npStoreBadge').textContent =
-        `${filterIdx === -1 ? '4 店合計' : shortStore(stores[filterIdx])}店目標綜合達成：${fmtInt(totalCumAllModels)} / ${fmtInt(totalStoreTarget)} 台（${combinedPct.toFixed(1)}%）`;
-      document.getElementById('npCardsGrid').innerHTML = modelCardsHtml;
+      // 圖表 1：檔期每日銷售走勢（堆疊長條）
+      const uniqueDates = Array.from(new Set(filteredRows.map(r => r[0]))).sort();
+      const modelPalette = ['#FF6900', '#1E1D1B', '#2563EB', '#059669'];
+      const dailyDatasets = models.map((m, mIdx) => ({
+        label: m,
+        data: uniqueDates.map(dt =>
+          filteredRows.filter(r => r[0] === dt && r[2] === mIdx).reduce((acc, r) => acc + r[3], 0)
+        ),
+        backgroundColor: modelPalette[mIdx % modelPalette.length],
+        borderRadius: 4
+      }));
 
-      // 各店新品達成對照表
+      destroyChart('npDaily');
+      state.charts.npDaily = new Chart(document.getElementById('chartNpDaily'), {
+        type: 'bar',
+        data: {
+          labels: uniqueDates.map(d => d.slice(5)),
+          datasets: dailyDatasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} 台` } }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#EFECE5' }, title: { display: true, text: '銷量 (台)' } }
+          }
+        }
+      });
+
+      // 圖表 2：各門店店目標達成率對比
+      const storeRank = stores.map((s, sIdx) => {
+        const tObj = np.targets[s] || { models: [], storeTarget: 0 };
+        const cum = rows.filter(r => r[1] === sIdx).reduce((acc, r) => acc + r[3], 0);
+        const st = tObj.storeTarget || 0;
+        const pct = st > 0 ? (cum / st) * 100 : 0;
+        return { name: shortStore(s), cum, st, pct };
+      }).sort((a, b) => b.pct - a.pct);
+
+      destroyChart('npStore');
+      state.charts.npStore = new Chart(document.getElementById('chartNpStore'), {
+        type: 'bar',
+        data: {
+          labels: storeRank.map(x => `${x.name} (${x.cum}/${x.st}台)`),
+          datasets: [{
+            label: '綜合達成率 (%)',
+            data: storeRank.map(x => Number(x.pct.toFixed(1))),
+            backgroundColor: storeRank.map(x => x.pct >= 80 ? '#16A34A' : (x.pct >= 50 ? '#FF6900' : '#DC2626')),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => `達成率：${ctx.parsed.x}%` } }
+          },
+          scales: {
+            x: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' }, grid: { color: '#EFECE5' } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 各店新品達成明細表
       const headEl = document.getElementById('npTableHead');
       headEl.innerHTML = `
         <th>門店</th>
@@ -1762,6 +2001,65 @@
           <td><span class="rate-pill ${rateClass(gp)}">${gp.toFixed(1)}%</span></td>
         </tr>
       `;
+
+      // 顏色／規格 SKU 排行（若後端已更新至 v4 自動顯示）
+      const skuContainer = document.getElementById('npSkuContent');
+      if (!Array.isArray(np.skus)) {
+        skuContainer.innerHTML = `<div class="panel-sub" style="padding:12px 14px;background:var(--surface-soft);border:1px dashed var(--border-strong);border-radius:10px;">
+          目前後端為 v3 版本，僅傳回機型合計數據。若想查看各顏色／規格（如絲絨紅、星空藍、白色、黑色）的精準銷售排行，將 Apps Script 更新為 <strong>v4</strong> 並重新部署「建立新版本」後，此區塊將自動解鎖顯示。
+        </div>`;
+      } else {
+        // skus = [[storeIdx, modelIdx, prodName, qty, amt], ...]
+        const skuMap = {};
+        np.skus.forEach(item => {
+          if (filterIdx !== -1 && item[0] !== filterIdx) return;
+          const key = item[2];
+          if (!skuMap[key]) skuMap[key] = { name: key, model: models[item[1]] || '', qty: 0, amt: 0 };
+          skuMap[key].qty += item[3];
+          skuMap[key].amt += item[4];
+        });
+        const skuList = Object.values(skuMap).sort((a, b) => b.qty - a.qty);
+        const skuTotalQty = skuList.reduce((acc, x) => acc + x.qty, 0);
+
+        if (skuList.length === 0) {
+          skuContainer.innerHTML = '<p class="panel-sub">此篩選條件下尚無 SKU 銷售紀錄。</p>';
+        } else {
+          skuContainer.innerHTML = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>排行</th>
+                    <th style="text-align:left;">商品規格（顏色 / 容量）</th>
+                    <th>累計銷量</th>
+                    <th>銷量佔比</th>
+                    <th>累計金額</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${skuList.map((x, i) => {
+                    const share = skuTotalQty > 0 ? (x.qty / skuTotalQty * 100) : 0;
+                    return `
+                      <tr>
+                        <td><strong>#${i + 1}</strong></td>
+                        <td style="text-align:left;">${x.name}</td>
+                        <td><strong>${fmtInt(x.qty)} 台</strong></td>
+                        <td>
+                          <span>${share.toFixed(1)}%</span>
+                          <div class="progress-track" style="width:90px;margin-left:auto;">
+                            <div class="progress-fill accent" style="width:${Math.min(100, share)}%"></div>
+                          </div>
+                        </td>
+                        <td title="${fmtFull(x.amt)}">${fmtCompact(x.amt)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
     }
 
     function renderEco12Section(stores, filterIdx, cw, pw) {
