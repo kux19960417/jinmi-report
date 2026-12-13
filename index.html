@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>金米 週/月報｜營運數據儀表板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #F5F4F0;
+      --surface: #FFFFFF;
+      --surface-soft: #F9F8F5;
+      --border: #E8E5DC;
+      --border-strong: #D6D2C7;
+      --text: #1B1A17;
+      --text-secondary: #68655E;
+      --text-muted: #9A968D;
+      --accent: #FF6900;
+      --accent-soft: #FFF2E8;
+      --dark: #1E1D1B;
+      --pos: #15803D;
+      --pos-bg: #ECFDF3;
+      --neg: #DC2626;
+      --neg-bg: #FEF2F2;
+      --warn: #B45309;
+      --warn-bg: #FFFBEB;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(20, 18, 14, 0.04), 0 4px 14px rgba(20, 18, 14, 0.03);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== Lock Screen ===== */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: radial-gradient(circle at top right, #FFF6EE 0%, #F5F4F0 55%, #ECEAE2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 30px 30px;
+      box-shadow: 0 16px 40px rgba(20, 18, 14, 0.08);
+    }
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .lock-card h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .lock-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+    .field-group { margin-bottom: 14px; }
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--surface-soft);
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .field-input:focus {
+      border-color: var(--dark);
+      background: #fff;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--dark);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .lock-error {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--neg);
+      background: var(--neg-bg);
+      padding: 9px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .lock-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ===== Top Status Bar ===== */
+    .top-strip {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .top-strip-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16A34A;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+    }
+    .strip-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--dark);
+      color: var(--text);
+    }
+
+    /* ===== Main Layout ===== */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .title-block h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mi-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .title-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .range-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+    }
+    .ctrl-select {
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      outline: none;
+    }
+    .ctrl-select:focus { border-color: var(--dark); }
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn-refresh:hover { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+    /* ===== Tabs ===== */
+    .tabs-nav {
+      display: inline-flex;
+      gap: 4px;
+      background: #EAE7DF;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 8px 18px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ===== KPI Grid ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-value {
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .delta {
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .delta.pos { color: var(--pos); }
+    .delta.neg { color: var(--neg); }
+    .delta.flat { color: var(--text-muted); }
+
+    /* ===== Store Filter Pills ===== */
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .pill-btn:hover { border-color: var(--dark); color: var(--text); }
+    .pill-btn.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+
+    /* ===== Store Detail Cards ===== */
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .store-grid.single { grid-template-columns: 1fr; max-width: 680px; }
+    .store-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      transition: border-color .15s;
+    }
+    .store-card:hover { border-color: var(--border-strong); }
+    .store-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .store-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .store-gmv-label { font-size: 11px; color: var(--text-muted); }
+    .store-gmv-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .store-prev {
+      text-align: right;
+    }
+    .store-prev-amt {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .traffic-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .traffic-main {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .traffic-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-top: 1px solid #F0EEE8;
+      font-size: 13px;
+    }
+    .metric-row-label { color: var(--text-secondary); font-weight: 500; }
+    .metric-row-right { text-align: right; }
+    .metric-row-val { font-weight: 700; }
+    .metric-row-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* ===== Progress Bars & Tables ===== */
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      position: relative;
+      height: 8px;
+      background: #ECEAE2;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--dark);
+      transition: width .4s ease;
+    }
+    .progress-fill.good { background: #16A34A; }
+    .progress-fill.warn { background: #D97706; }
+    .progress-fill.low { background: #DC2626; }
+    .progress-fill.accent { background: var(--accent); }
+
+    .time-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #1B1A17;
+      opacity: 0.45;
+      z-index: 2;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 720px;
+    }
+    table.data-table th {
+      text-align: right;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table th:first-child,
+    table.data-table td:first-child {
+      text-align: left;
+      padding-left: 6px;
+    }
+    table.data-table td {
+      text-align: right;
+      padding: 12px 10px;
+      border-bottom: 1px solid #F2F0EA;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    table.data-table tr.total-row td {
+      font-weight: 700;
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border-strong);
+      border-bottom: none;
+    }
+    .rate-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .rate-pill.good { background: var(--pos-bg); color: var(--pos); }
+    .rate-pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .rate-pill.low { background: var(--neg-bg); color: var(--neg); }
+
+    /* ===== Charts Grid ===== */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .chart-card-full { grid-column: 1 / -1; }
+    .chart-box {
+      position: relative;
+      height: 310px;
+      width: 100%;
+    }
+
+    /* ===== New Products Grid ===== */
+    .np-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .np-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .np-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .np-model {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .np-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .np-stat-lbl { font-size: 11px; color: var(--text-muted); }
+    .np-stat-num { font-size: 18px; font-weight: 700; }
+
+    .hidden { display: none !important; }
+
+    .loading-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--dark);
+      color: #fff;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      z-index: 500;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .store-grid { grid-template-columns: 1fr; }
+      .np-grid { grid-template-columns: 1fr; }
+      .page-header { align-items: flex-start; }
+      .kpi-value { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 密碼上鎖登入畫面 ===== -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-badge">🔒 內部業績報表保護</div>
+      <h1>金米 週/月報 儀表板</h1>
+      <p>數據即時連動 Google 試算表。請輸入存取密碼以解鎖營運報表。</p>
+
+      <div id="apiUrlField" class="field-group hidden">
+        <label for="inputApiUrl">Apps Script 資料網址（僅首次設定）</label>
+        <input id="inputApiUrl" class="field-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+
+      <div class="field-group">
+        <label for="inputPassword">存取密碼</label>
+        <input id="inputPassword" class="field-input" type="password" placeholder="請輸入密碼" autocomplete="current-password" />
+      </div>
+
+      <button id="btnUnlock" class="btn-primary">解鎖並載入數據</button>
+      <div id="lockError" class="lock-error"></div>
+      <div class="lock-hint">關閉分頁後會自動重新上鎖 · 驗證由 Google Apps Script 後端執行</div>
+    </div>
+  </div>
+
+  <!-- ===== 主儀表板畫面 ===== -->
+  <div id="appShell" class="hidden">
+    <div class="top-strip">
+      <div class="top-strip-inner">
+        <div class="status-pills">
+          <span class="strip-chip"><span class="live-dot"></span>已連線 · Google 試算表</span>
+          <span id="topDataRange" class="strip-chip">資料區間載入中…</span>
+        </div>
+        <div class="status-pills">
+          <span id="lastUpdated">更新於 --</span>
+          <button id="btnLockOut" class="btn-ghost">🔒 上鎖登出</button>
+        </div>
+      </div>
+    </div>
+
+    <main class="container">
+      <header class="page-header">
+        <div class="title-block">
+          <h1><span class="mi-dot"></span>金米 週/月報</h1>
+          <div id="headerSubtitle" class="title-sub">4 間授權門店 · 台灣中部</div>
+        </div>
+
+        <div class="controls-bar">
+          <span id="activeRangeBadge" class="range-badge">--</span>
+          <select id="weekSelect" class="ctrl-select" title="選擇週次"></select>
+          <select id="monthSelect" class="ctrl-select" title="選擇月份"></select>
+          <button id="btnRefresh" class="btn-refresh">↻ 更新</button>
+        </div>
+      </header>
+
+      <nav class="tabs-nav" role="tablist">
+        <button class="tab-btn active" data-tab="wow">週對週分析</button>
+        <button class="tab-btn" data-tab="month">月達成</button>
+        <button class="tab-btn" data-tab="charts">圖表總覽</button>
+        <button class="tab-btn" data-tab="eco">生態與新品</button>
+      </nav>
+
+      <!-- ===== 分頁 1：週對週分析 ===== -->
+      <section id="tab-wow" class="tab-panel">
+        <div class="section-label">
+          <span>整體概況（4 間門店合計）</span>
+          <span id="wowCompareNote"></span>
+        </div>
+        <div id="wowKpiGrid" class="kpi-grid"></div>
+
+        <div class="section-label">
+          <span>門店分析 — 點選門店檢視或切換</span>
+        </div>
+        <div id="wowStorePills" class="pill-row"></div>
+        <div id="wowStoreGrid" class="store-grid"></div>
+      </section>
+
+      <!-- ===== 分頁 2：月達成 ===== -->
+      <section id="tab-month" class="tab-panel hidden">
+        <div class="section-label">
+          <span id="monthSummaryLabel">當月整體達成進度</span>
+          <span id="monthTimePace"></span>
+        </div>
+        <div id="monthKpiGrid" class="kpi-grid"></div>
+
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">各門店月目標達成明細</div>
+              <div id="monthTableSub" class="panel-sub">對照試算表「目標」分頁與每日累積實績</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>門店</th>
+                  <th>總 GMV / 目標</th>
+                  <th>GMV 達成率</th>
+                  <th>手機 GMV</th>
+                  <th>AIoT GMV</th>
+                  <th>平板 GMV</th>
+                  <th>手機 SO</th>
+                  <th>高端機 SO</th>
+                  <th>平板 SO</th>
+                </tr>
+              </thead>
+              <tbody id="monthStoreTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 分頁 3：圖表總覽 ===== -->
+      <section id="tab-charts" class="tab-panel hidden">
+        <div class="charts-grid">
+          <div class="card-panel chart-card-full">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">近 10 週總 GMV 趨勢</div>
+                <div class="panel-sub">可檢視 4 店合計與單店週業績走勢</div>
+              </div>
+              <select id="trendModeSelect" class="ctrl-select">
+                <option value="total">4 店合計趨勢</option>
+                <option value="stores">4 店分線對比</option>
+              </select>
+            </div>
+            <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">本週各店品類結構</div>
+                <div class="panel-sub">手機 / AIoT / 平板 GMV 佔比</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartMix"></canvas></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">本週各店客流與轉化率</div>
+                <div class="panel-sub">進店客流（長條）與成交轉化率（折線）</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartTraffic"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 分頁 4：生態產品與新品追蹤 ===== -->
+      <section id="tab-eco" class="tab-panel hidden">
+        <div class="section-label">
+          <span>門店篩選（同步套用至新品追蹤與 12 品類報表）</span>
+        </div>
+        <div id="ecoStorePills" class="pill-row"></div>
+
+        <!-- 新品追蹤區塊 -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">重點新品銷售追蹤</div>
+              <div id="npHeaderSub" class="panel-sub">自動讀取「參數」表新品目標，精準排除保護殼配件</div>
+            </div>
+            <div id="npStoreBadge" class="range-badge">--</div>
+          </div>
+          <div id="npCardsGrid" class="np-grid"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr id="npTableHead"></tr>
+              </thead>
+              <tbody id="npTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 生態 12 品類區塊 -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">生態產品 12 品類表現</div>
+              <div id="ecoPeriodSub" class="panel-sub">同時顯示本週 WoW 與本月同天數 MTD MoM 對比</div>
+            </div>
+            <select id="ecoSortSelect" class="ctrl-select">
+              <option value="default">預設品類順序</option>
+              <option value="weekAmt">依本週金額排序</option>
+              <option value="weekQty">依本週銷量排序</option>
+              <option value="wowAmt">依週成長率排序</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>生態品類</th>
+                  <th>本週銷量</th>
+                  <th>本週金額</th>
+                  <th>上週金額</th>
+                  <th>金額 WoW</th>
+                  <th>銷量 WoW</th>
+                  <th>本月同期間(MTD)</th>
+                  <th>上月同期間</th>
+                  <th>金額 MoM</th>
+                </tr>
+              </thead>
+              <tbody id="ecoTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">12 品類本週 vs 上週金額對比</div>
+              <div class="panel-sub">快速找出成長動能與衰退品項</div>
+            </div>
+          </div>
+          <div class="chart-box" style="height: 360px;"><canvas id="chartEco"></canvas></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="loadingToast" class="loading-toast hidden">正在從試算表同步最新數據…</div>
+
+  <script>
+    /**
+     * ============================================================
+     * 【唯一要改的地方】請把你部署 Apps Script 拿到的 /exec 網址貼在下方引號內
+     * 範例：const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxxxx/exec';
+     * ============================================================
+     */
+    const DEFAULT_API_URL = '請貼上你的_APPS_SCRIPT_EXEC_網址';
+
+    // ===== 狀態管理 =====
+    const state = {
+      apiUrl: '',
+      password: '',
+      data: null,
+      validWeeks: [],      // [{ code, range, start, end }]
+      validMonths: [],     // ['2026-12', '2026-11', ...]
+      selectedWeekIdx: 0,  // 指向 validWeeks 索引（0 = 最新週）
+      selectedMonth: '',
+      activeTab: 'wow',
+      wowStoreFilter: 'ALL',
+      ecoStoreFilter: 'ALL',
+      charts: {}
+    };
+
+    const STORE_SHORT = {
+      '小米之家台中青海萬家福授權店': '青海萬家福',
+      '小米之家台中文心萬家福授權店': '文心萬家福',
+      '小米之家彰化員林大全聯授權店': '員林大全聯',
+      '小米之家彰化站前授權店': '彰化站前'
+    };
+    const shortStore = (s) => STORE_SHORT[s] || s.replace('小米之家', '').replace('授權店', '');
+
+    // ===== 格式化工具 =====
+    function fmtCompact(num) {
+      const n = Number(num) || 0;
+      const abs = Math.abs(n);
+      const sign = n < 0 ? '-' : '';
+      if (abs >= 1e6) return sign + 'NT$' + (abs / 1e6).toFixed(2) + 'M';
+      if (abs >= 1e3) return sign + 'NT$' + (abs / 1e3).toFixed(1) + 'K';
+      return sign + 'NT$' + Math.round(abs).toLocaleString('zh-TW');
+    }
+
+    function fmtFull(num) {
+      const n = Math.round(Number(num) || 0);
+      return (n < 0 ? '-NT$' : 'NT$') + Math.abs(n).toLocaleString('zh-TW');
+    }
+
+    function fmtInt(num) {
+      return Math.round(Number(num) || 0).toLocaleString('zh-TW');
+    }
+
+    function calcDelta(curr, prev) {
+      const c = Number(curr) || 0;
+      const p = Number(prev) || 0;
+      if (p === 0 && c === 0) return { text: '0.0%', cls: 'flat', raw: 0 };
+      if (p === 0) return { text: 'NEW', cls: 'pos', raw: 999 };
+      const pct = ((c - p) / Math.abs(p)) * 100;
+      const cls = pct > 0.05 ? 'pos' : (pct < -0.05 ? 'neg' : 'flat');
+      const sign = pct > 0 ? '+' : '';
+      return { text: sign + pct.toFixed(1) + '%', cls, raw: pct };
+    }
+
+    function rateClass(pct, timePct) {
+      if (timePct !== undefined) {
+        if (pct >= timePct) return 'good';
+        if (pct >= timePct * 0.75) return 'warn';
+        return 'low';
+      }
+      if (pct >= 80) return 'good';
+      if (pct >= 50) return 'warn';
+      return 'low';
+    }
+
+    // ===== 初始化與密碼登入 =====
+    function init() {
+      const configured = DEFAULT_API_URL && DEFAULT_API_URL.startsWith('https://');
+      const savedUrl = localStorage.getItem('jinmi_api_url') || '';
+      state.apiUrl = configured ? DEFAULT_API_URL : savedUrl;
+
+      if (!configured) {
+        document.getElementById('apiUrlField').classList.remove('hidden');
+        if (savedUrl) document.getElementById('inputApiUrl').value = savedUrl;
+      }
+
+      bindEvents();
+
+      // 若同一分頁已有解鎖紀錄，自動載入
+      const cachedPass = sessionStorage.getItem('jinmi_pass');
+      if (cachedPass && state.apiUrl) {
+        state.password = cachedPass;
+        fetchDashboardData(true);
+      }
+    }
+
+    function bindEvents() {
+      document.getElementById('btnUnlock').addEventListener('click', handleUnlock);
+      document.getElementById('inputPassword').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleUnlock();
+      });
+      document.getElementById('btnLockOut').addEventListener('click', () => {
+        sessionStorage.removeItem('jinmi_pass');
+        state.password = '';
+        state.data = null;
+        document.getElementById('inputPassword').value = '';
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('lockScreen').classList.remove('hidden');
+      });
+      document.getElementById('btnRefresh').addEventListener('click', () => fetchDashboardData(false));
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + state.activeTab));
+          renderActiveTab();
+        });
+      });
+
+      document.getElementById('weekSelect').addEventListener('change', (e) => {
+        state.selectedWeekIdx = Number(e.target.value);
+        updateHeaderBadges();
+        renderActiveTab();
+      });
+
+      document.getElementById('monthSelect').addEventListener('change', (e) => {
+        state.selectedMonth = e.target.value;
+        updateHeaderBadges();
+        renderActiveTab();
+      });
+
+      document.getElementById('trendModeSelect').addEventListener('change', () => renderChartsTab());
+      document.getElementById('ecoSortSelect').addEventListener('change', () => renderEcoTab());
+    }
+
+    function showLockError(msg) {
+      const el = document.getElementById('lockError');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function handleUnlock() {
+      const errEl = document.getElementById('lockError');
+      errEl.style.display = 'none';
+
+      if (!DEFAULT_API_URL.startsWith('https://')) {
+        const typedUrl = document.getElementById('inputApiUrl').value.trim();
+        if (!typedUrl.startsWith('https://script.google.com/')) {
+          showLockError('請貼上正確的 Google Apps Script 網頁應用程式網址（結尾為 /exec）');
+          return;
+        }
+        state.apiUrl = typedUrl;
+        localStorage.setItem('jinmi_api_url', typedUrl);
+      }
+
+      const pwd = document.getElementById('inputPassword').value.trim();
+      if (!pwd) {
+        showLockError('請輸入存取密碼');
+        return;
+      }
+      state.password = pwd;
+      fetchDashboardData(true);
+    }
+
+    async function fetchDashboardData(fromLock) {
+      const btn = document.getElementById('btnUnlock');
+      const toast = document.getElementById('loadingToast');
+      if (fromLock) {
+        btn.disabled = true;
+        btn.textContent = '驗證並讀取試算表中…';
+      } else {
+        toast.classList.remove('hidden');
+      }
+
+      try {
+        const sep = state.apiUrl.includes('?') ? '&' : '?';
+        const url = `${state.apiUrl}${sep}key=${encodeURIComponent(state.password)}&_t=${Date.now()}`;
+        const res = await fetch(url, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+
+        if (!json.ok) {
+          if (fromLock) {
+            showLockError(json.message || '存取密碼錯誤');
+          } else {
+            alert(json.message || '驗證失敗，請重新登入');
+          }
+          sessionStorage.removeItem('jinmi_pass');
+          return;
+        }
+
+        sessionStorage.setItem('jinmi_pass', state.password);
+        state.data = json;
+        preparePeriods();
+
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        document.getElementById('lastUpdated').textContent = '同步於 ' + (json.updatedAt || '--');
+        renderControls();
+        updateHeaderBadges();
+        renderActiveTab();
+      } catch (err) {
+        const msg = '無法連線至 Apps Script，請確認網址正確且部署權限已設為「任何人」。(' + err.message + ')';
+        if (fromLock) showLockError(msg);
+        else alert(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '解鎖並載入數據';
+        toast.classList.add('hidden');
+      }
+    }
+
+    // ===== 日期與週次解析 =====
+    function parseWeekRange(rangeStr, baseYear) {
+      const parts = rangeStr.split('-');
+      if (parts.length !== 2) return null;
+      const [sm, sd] = parts[0].split('/').map(Number);
+      const [em, ed] = parts[1].split('/').map(Number);
+      if (!sm || !sd || !em || !ed) return null;
+      const sYear = sm > em ? baseYear - 1 : baseYear;
+      const pad = (n) => String(n).padStart(2, '0');
+      return {
+        start: `${sYear}-${pad(sm)}-${pad(sd)}`,
+        end: `${baseYear}-${pad(em)}-${pad(ed)}`
+      };
+    }
+
+    function preparePeriods() {
+      const daily = state.data.daily || [];
+      const dates = daily.map(r => r.d).filter(Boolean).sort();
+      const minDate = dates[0] || '';
+      const maxDate = dates[dates.length - 1] || '';
+      const baseYear = maxDate ? Number(maxDate.slice(0, 4)) : new Date().getFullYear();
+
+      document.getElementById('topDataRange').textContent = `數據範圍：${minDate} ~ ${maxDate}`;
+
+      // 篩選出有資料的週次（由新到舊）
+      const validWeeks = [];
+      (state.data.weeks || []).forEach(w => {
+        const r = parseWeekRange(w.range, baseYear);
+        if (!r) return;
+        const hasData = daily.some(row => row.d >= r.start && row.d <= r.end);
+        if (hasData) {
+          validWeeks.push({ code: w.code, range: w.range, start: r.start, end: r.end });
+        }
+      });
+      validWeeks.reverse();
+      state.validWeeks = validWeeks;
+      state.selectedWeekIdx = 0;
+
+      // 篩選有資料的月份（由新到舊）
+      const monthSet = new Set(daily.map(r => r.d.slice(0, 7)));
+      state.validMonths = Array.from(monthSet).sort().reverse();
+      state.selectedMonth = state.validMonths[0] || '';
+    }
+
+    function renderControls() {
+      const wSel = document.getElementById('weekSelect');
+      wSel.innerHTML = state.validWeeks.map((w, i) =>
+        `<option value="${i}">${w.code}（${w.range}）</option>`
+      ).join('');
+      wSel.value = String(state.selectedWeekIdx);
+
+      const mSel = document.getElementById('monthSelect');
+      mSel.innerHTML = state.validMonths.map(m =>
+        `<option value="${m}">${m.replace('-', ' 年 ')} 月</option>`
+      ).join('');
+      mSel.value = state.selectedMonth;
+
+      const storeCount = (state.data.stores || []).length;
+      document.getElementById('headerSubtitle').textContent = `${state.selectedMonth.replace('-', '年')}月 · ${storeCount} 間授權門店 · 台灣中部`;
+    }
+
+    function updateHeaderBadges() {
+      const cw = state.validWeeks[state.selectedWeekIdx];
+      const pw = state.validWeeks[state.selectedWeekIdx + 1];
+      const badge = document.getElementById('activeRangeBadge');
+      if (cw) {
+        badge.textContent = pw
+          ? `本週 ${cw.code} (${cw.range}) vs 上週 ${pw.code} (${pw.range})`
+          : `本週 ${cw.code} (${cw.range})`;
+      }
+      const storeCount = (state.data.stores || []).length;
+      document.getElementById('headerSubtitle').textContent = `${state.selectedMonth.replace('-', '年')}月 · ${storeCount} 間授權門店 · 台灣中部`;
+    }
+
+    // ===== 聚合工具 =====
+    function sumDaily(rows) {
+      const acc = {
+        gmv: 0, phoneGmv: 0, padGmv: 0, aiotGmv: 0,
+        phoneSo: 0, highSo: 0, padSo: 0,
+        traffic: 0, passTraffic: 0, orders: 0,
+        uptSum: 0, uptDays: 0
+      };
+      for (const r of rows) {
+        acc.gmv += r.gmv;
+        acc.phoneGmv += r.phoneGmv;
+        acc.padGmv += r.padGmv;
+        acc.aiotGmv += r.aiotGmv;
+        acc.phoneSo += r.phoneSo;
+        acc.highSo += r.highSo;
+        acc.padSo += r.padSo;
+        acc.traffic += r.traffic;
+        acc.passTraffic += r.passTraffic;
+        acc.orders += r.orders;
+        if (r.upt > 0) { acc.uptSum += r.upt; acc.uptDays += 1; }
+      }
+      acc.enterRate = acc.passTraffic > 0 ? (acc.traffic / acc.passTraffic) * 100 : 0;
+      acc.convRate = acc.traffic > 0 ? (acc.orders / acc.traffic) * 100 : 0;
+      acc.avgUpt = acc.uptDays > 0 ? acc.uptSum / acc.uptDays : 0;
+      return acc;
+    }
+
+    function filterByRange(start, end, storeName) {
+      return (state.data.daily || []).filter(r =>
+        r.d >= start && r.d <= end && (!storeName || r.s === storeName)
+      );
+    }
+
+    function renderActiveTab() {
+      if (!state.data) return;
+      if (state.activeTab === 'wow') renderWowTab();
+      else if (state.activeTab === 'month') renderMonthTab();
+      else if (state.activeTab === 'charts') renderChartsTab();
+      else if (state.activeTab === 'eco') renderEcoTab();
+    }
+
+    // =========================================================
+    // 分頁 1：週對週分析
+    // =========================================================
+    function renderWowTab() {
+      const cw = state.validWeeks[state.selectedWeekIdx];
+      const pw = state.validWeeks[state.selectedWeekIdx + 1];
+      if (!cw) return;
+
+      const curRows = filterByRange(cw.start, cw.end);
+      const prevRows = pw ? filterByRange(pw.start, pw.end) : [];
+      const cur = sumDaily(curRows);
+      const prev = sumDaily(prevRows);
+
+      document.getElementById('wowCompareNote').textContent = pw
+        ? `${cw.start} ~ ${cw.end} 對比 ${pw.start} ~ ${pw.end}`
+        : `${cw.start} ~ ${cw.end}`;
+
+      const kpis = [
+        {
+          title: '總 GMV 本週',
+          val: fmtCompact(cur.gmv),
+          full: fmtFull(cur.gmv),
+          delta: calcDelta(cur.gmv, prev.gmv),
+          sub: `上週 ${fmtCompact(prev.gmv)}`
+        },
+        {
+          title: '手機 GMV',
+          val: fmtCompact(cur.phoneGmv),
+          full: fmtFull(cur.phoneGmv),
+          delta: calcDelta(cur.phoneGmv, prev.phoneGmv),
+          sub: `SO ${fmtInt(cur.phoneSo)} 台 / 上週 ${fmtInt(prev.phoneSo)} 台（高端 ${fmtInt(cur.highSo)} 台）`
+        },
+        {
+          title: 'AIoT GMV',
+          val: fmtCompact(cur.aiotGmv),
+          full: fmtFull(cur.aiotGmv),
+          delta: calcDelta(cur.aiotGmv, prev.aiotGmv),
+          sub: `佔比 ${cur.gmv > 0 ? (cur.aiotGmv / cur.gmv * 100).toFixed(1) : '0.0'}% · 上週 ${fmtCompact(prev.aiotGmv)}`
+        },
+        {
+          title: '平板 GMV',
+          val: fmtCompact(cur.padGmv),
+          full: fmtFull(cur.padGmv),
+          delta: calcDelta(cur.padGmv, prev.padGmv),
+          sub: `SO ${fmtInt(cur.padSo)} 台 / 上週 ${fmtInt(prev.padSo)} 台`
+        }
+      ];
+
+      document.getElementById('wowKpiGrid').innerHTML = kpis.map(k => `
+        <div class="kpi-card" title="${k.full}">
+          <div class="kpi-title">
+            <span>${k.title}</span>
+            <span class="delta ${k.delta.cls}">${k.delta.text}</span>
+          </div>
+          <div class="kpi-value">${k.val}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>
+      `).join('');
+
+      // 門店快選按鈕
+      const stores = state.data.stores || [];
+      const pillsEl = document.getElementById('wowStorePills');
+      pillsEl.innerHTML = ['ALL', ...stores].map(s => {
+        const label = s === 'ALL' ? '全部門店 (4)' : shortStore(s);
+        const active = state.wowStoreFilter === s ? 'active' : '';
+        return `<button class="pill-btn ${active}" data-store="${s}">${label}</button>`;
+      }).join('');
+
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.wowStoreFilter = btn.dataset.store;
+          renderWowTab();
+        });
+      });
+
+      const targetStores = state.wowStoreFilter === 'ALL' ? stores : [state.wowStoreFilter];
+      const gridEl = document.getElementById('wowStoreGrid');
+      gridEl.classList.toggle('single', targetStores.length === 1);
+
+      gridEl.innerHTML = targetStores.map(store => {
+        const sc = sumDaily(filterByRange(cw.start, cw.end, store));
+        const sp = pw ? sumDaily(filterByRange(pw.start, pw.end, store)) : sumDaily([]);
+        const dGmv = calcDelta(sc.gmv, sp.gmv);
+        const dTraf = calcDelta(sc.traffic, sp.traffic);
+        const dAiot = calcDelta(sc.aiotGmv, sp.aiotGmv);
+        return `
+          <div class="store-card">
+            <div class="store-card-top">
+              <div>
+                <div class="store-name">${shortStore(store)}</div>
+                <div class="store-gmv-label">本週 GMV</div>
+                <div class="store-gmv-val" title="${fmtFull(sc.gmv)}">${fmtCompact(sc.gmv)}</div>
+              </div>
+              <div class="store-prev">
+                <span class="delta ${dGmv.cls}" style="font-size:14px;">${dGmv.text}</span>
+                <div class="store-prev-amt">上週 ${fmtCompact(sp.gmv)}</div>
+              </div>
+            </div>
+
+            <div class="traffic-box">
+              <div>
+                <div class="store-gmv-label">進店客流</div>
+                <div class="traffic-main">${fmtInt(sc.traffic)} 人</div>
+                <div class="traffic-meta">上週 ${fmtInt(sp.traffic)} 人 · 進店率 ${sc.enterRate.toFixed(1)}% · 轉化率 ${sc.convRate.toFixed(2)}%</div>
+              </div>
+              <div style="text-align:right;">
+                <span class="delta ${dTraf.cls}">${dTraf.text}</span>
+                <div class="traffic-meta">訂單 ${fmtInt(sc.orders)} 筆</div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <span class="metric-row-label">AIoT GMV</span>
+              <div class="metric-row-right">
+                <div class="metric-row-val" title="${fmtFull(sc.aiotGmv)}">${fmtCompact(sc.aiotGmv)} <span class="delta ${dAiot.cls}" style="font-size:11px;margin-left:4px;">${dAiot.text}</span></div>
+                <div class="metric-row-sub">上週 ${fmtCompact(sp.aiotGmv)}</div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <span class="metric-row-label">手機（SO / 高端）</span>
+              <div class="metric-row-right">
+                <div class="metric-row-val">${fmtInt(sc.phoneSo)} 台 <span class="metric-row-sub">/ 上週 ${fmtInt(sp.phoneSo)} 台（高端 ${fmtInt(sc.highSo)} 台）</span></div>
+                <div class="metric-row-sub">GMV ${fmtCompact(sc.phoneGmv)}（上週 ${fmtCompact(sp.phoneGmv)}）</div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <span class="metric-row-label">平板</span>
+              <div class="metric-row-right">
+                <div class="metric-row-val">${fmtInt(sc.padSo)} 台 <span class="metric-row-sub">/ 上週 ${fmtInt(sp.padSo)} 台</span></div>
+                <div class="metric-row-sub">GMV ${fmtCompact(sc.padGmv)}（上週 ${fmtCompact(sp.padGmv)}）</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 分頁 2：月達成
+    // =========================================================
+    function renderMonthTab() {
+      const m = state.selectedMonth;
+      if (!m) return;
+      const [yy, mm] = m.split('-').map(Number);
+      const totalDaysInMonth = new Date(yy, mm, 0).getDate();
+
+      const mRows = (state.data.daily || []).filter(r => r.d.startsWith(m));
+      const mDates = mRows.map(r => r.d).sort();
+      const latestDayStr = mDates[mDates.length - 1] || `${m}-01`;
+      const elapsedDays = Number(latestDayStr.slice(8, 10));
+      const timePct = (elapsedDays / totalDaysInMonth) * 100;
+
+      document.getElementById('monthSummaryLabel').textContent = `${yy} 年 ${mm} 月 整體月達成進度（統計至 ${latestDayStr}）`;
+      document.getElementById('monthTimePace').textContent = `時間進度：${elapsedDays} / ${totalDaysInMonth} 天（${timePct.toFixed(1)}%）`;
+
+      const stores = state.data.stores || [];
+      const tgtMap = {};
+      (state.data.monthlyTargets || []).forEach(t => {
+        if (t.m === m) tgtMap[t.s] = t;
+      });
+
+      const totAct = sumDaily(mRows);
+      const totTgt = { gmv: 0, phoneGmv: 0, aiotGmv: 0, padGmv: 0, phoneSo: 0, highSo: 0, padSo: 0 };
+      stores.forEach(s => {
+        const t = tgtMap[s];
+        if (!t) return;
+        totTgt.gmv += t.gmvTgt;
+        totTgt.phoneGmv += t.phoneGmvTgt;
+        totTgt.aiotGmv += t.aiotGmvTgt;
+        totTgt.padGmv += t.padGmvTgt;
+        totTgt.phoneSo += t.phoneSoTgt;
+        totTgt.highSo += t.highSoTgt;
+        totTgt.padSo += t.padSoTgt;
+      });
+
+      const cards = [
+        { title: '總 GMV 月達成', act: totAct.gmv, tgt: totTgt.gmv, money: true },
+        { title: '手機 GMV 月達成', act: totAct.phoneGmv, tgt: totTgt.phoneGmv, money: true },
+        { title: 'AIoT GMV 月達成', act: totAct.aiotGmv, tgt: totTgt.aiotGmv, money: true },
+        { title: '平板 GMV 月達成', act: totAct.padGmv, tgt: totTgt.padGmv, money: true }
+      ];
+
+      document.getElementById('monthKpiGrid').innerHTML = cards.map(c => {
+        const pct = c.tgt > 0 ? (c.act / c.tgt) * 100 : 0;
+        const cls = rateClass(pct, timePct);
+        return `
+          <div class="kpi-card" title="實績 ${fmtFull(c.act)} / 目標 ${fmtFull(c.tgt)}">
+            <div class="kpi-title">
+              <span>${c.title}</span>
+              <span class="rate-pill ${cls}">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="kpi-value">${fmtCompact(c.act)}</div>
+            <div class="kpi-sub">目標 ${fmtCompact(c.tgt)} · 差額 ${fmtCompact(Math.max(0, c.tgt - c.act))}</div>
+            <div class="progress-track">
+              <div class="time-marker" style="left:${Math.min(100, timePct)}%" title="時間進度 ${timePct.toFixed(1)}%"></div>
+              <div class="progress-fill ${cls}" style="width:${Math.min(100, pct)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 各店明細表
+      const tbody = document.getElementById('monthStoreTbody');
+      const rowsHtml = stores.map(store => {
+        const act = sumDaily(mRows.filter(r => r.s === store));
+        const t = tgtMap[store] || { gmvTgt: 0, phoneGmvTgt: 0, aiotGmvTgt: 0, padGmvTgt: 0, phoneSoTgt: 0, highSoTgt: 0, padSoTgt: 0 };
+        const gPct = t.gmvTgt > 0 ? (act.gmv / t.gmvTgt) * 100 : 0;
+        const pPct = t.phoneGmvTgt > 0 ? (act.phoneGmv / t.phoneGmvTgt) * 100 : 0;
+        const aPct = t.aiotGmvTgt > 0 ? (act.aiotGmv / t.aiotGmvTgt) * 100 : 0;
+        const dPct = t.padGmvTgt > 0 ? (act.padGmv / t.padGmvTgt) * 100 : 0;
+        const psPct = t.phoneSoTgt > 0 ? (act.phoneSo / t.phoneSoTgt) * 100 : 0;
+        const hsPct = t.highSoTgt > 0 ? (act.highSo / t.highSoTgt) * 100 : 0;
+        const dsPct = t.padSoTgt > 0 ? (act.padSo / t.padSoTgt) * 100 : 0;
+        const gCls = rateClass(gPct, timePct);
+        return `
+          <tr>
+            <td><strong>${shortStore(store)}</strong></td>
+            <td title="${fmtFull(act.gmv)} / ${fmtFull(t.gmvTgt)}">
+              <div><strong>${fmtCompact(act.gmv)}</strong></div>
+              <div class="metric-row-sub">目標 ${fmtCompact(t.gmvTgt)}</div>
+            </td>
+            <td>
+              <span class="rate-pill ${gCls}">${gPct.toFixed(1)}%</span>
+              <div class="progress-track" style="width:90px;margin-left:auto;">
+                <div class="time-marker" style="left:${Math.min(100, timePct)}%"></div>
+                <div class="progress-fill ${gCls}" style="width:${Math.min(100, gPct)}%"></div>
+              </div>
+            </td>
+            <td>
+              <div>${fmtCompact(act.phoneGmv)}</div>
+              <div class="metric-row-sub">${pPct.toFixed(1)}%</div>
+            </td>
+            <td>
+              <div>${fmtCompact(act.aiotGmv)}</div>
+              <div class="metric-row-sub">${aPct.toFixed(1)}%</div>
+            </td>
+            <td>
+              <div>${fmtCompact(act.padGmv)}</div>
+              <div class="metric-row-sub">${dPct.toFixed(1)}%</div>
+            </td>
+            <td>
+              <div>${fmtInt(act.phoneSo)} / ${fmtInt(t.phoneSoTgt)}</div>
+              <div class="metric-row-sub">${psPct.toFixed(1)}%</div>
+            </td>
+            <td>
+              <div>${fmtInt(act.highSo)} / ${fmtInt(t.highSoTgt)}</div>
+              <div class="metric-row-sub">${hsPct.toFixed(1)}%</div>
+            </td>
+            <td>
+              <div>${fmtInt(act.padSo)} / ${fmtInt(t.padSoTgt)}</div>
+              <div class="metric-row-sub">${dsPct.toFixed(1)}%</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const tgPct = totTgt.gmv > 0 ? (totAct.gmv / totTgt.gmv) * 100 : 0;
+      const tgCls = rateClass(tgPct, timePct);
+      const totalRow = `
+        <tr class="total-row">
+          <td>4 店合計</td>
+          <td>
+            <div>${fmtCompact(totAct.gmv)}</div>
+            <div class="metric-row-sub">目標 ${fmtCompact(totTgt.gmv)}</div>
+          </td>
+          <td><span class="rate-pill ${tgCls}">${tgPct.toFixed(1)}%</span></td>
+          <td>${fmtCompact(totAct.phoneGmv)}<div class="metric-row-sub">${totTgt.phoneGmv > 0 ? (totAct.phoneGmv / totTgt.phoneGmv * 100).toFixed(1) : '0.0'}%</div></td>
+          <td>${fmtCompact(totAct.aiotGmv)}<div class="metric-row-sub">${totTgt.aiotGmv > 0 ? (totAct.aiotGmv / totTgt.aiotGmv * 100).toFixed(1) : '0.0'}%</div></td>
+          <td>${fmtCompact(totAct.padGmv)}<div class="metric-row-sub">${totTgt.padGmv > 0 ? (totAct.padGmv / totTgt.padGmv * 100).toFixed(1) : '0.0'}%</div></td>
+          <td>${fmtInt(totAct.phoneSo)} / ${fmtInt(totTgt.phoneSo)}<div class="metric-row-sub">${totTgt.phoneSo > 0 ? (totAct.phoneSo / totTgt.phoneSo * 100).toFixed(1) : '0.0'}%</div></td>
+          <td>${fmtInt(totAct.highSo)} / ${fmtInt(totTgt.highSo)}<div class="metric-row-sub">${totTgt.highSo > 0 ? (totAct.highSo / totTgt.highSo * 100).toFixed(1) : '0.0'}%</div></td>
+          <td>${fmtInt(totAct.padSo)} / ${fmtInt(totTgt.padSo)}<div class="metric-row-sub">${totTgt.padSo > 0 ? (totAct.padSo / totTgt.padSo * 100).toFixed(1) : '0.0'}%</div></td>
+        </tr>
+      `;
+      tbody.innerHTML = rowsHtml + totalRow;
+    }
+
+    // =========================================================
+    // 分頁 3：圖表總覽
+    // =========================================================
+    function destroyChart(id) {
+      if (state.charts[id]) {
+        state.charts[id].destroy();
+        delete state.charts[id];
+      }
+    }
+
+    function renderChartsTab() {
+      const stores = state.data.stores || [];
+      const cw = state.validWeeks[state.selectedWeekIdx];
+      if (!cw) return;
+
+      // 1. 近 10 週趨勢
+      const recentWeeks = state.validWeeks.slice(state.selectedWeekIdx, state.selectedWeekIdx + 10).reverse();
+      const labels = recentWeeks.map(w => `${w.code} (${w.range})`);
+      const mode = document.getElementById('trendModeSelect').value;
+      const palette = ['#1E1D1B', '#FF6900', '#2563EB', '#059669'];
+
+      let datasets = [];
+      if (mode === 'total') {
+        datasets = [{
+          label: '4 店總 GMV',
+          data: recentWeeks.map(w => sumDaily(filterByRange(w.start, w.end)).gmv),
+          borderColor: '#FF6900',
+          backgroundColor: 'rgba(255, 105, 0, 0.10)',
+          fill: true,
+          tension: 0.3,
+          borderWidth: 2.5,
+          pointRadius: 4
+        }];
+      } else {
+        datasets = stores.map((s, idx) => ({
+          label: shortStore(s),
+          data: recentWeeks.map(w => sumDaily(filterByRange(w.start, w.end, s)).gmv),
+          borderColor: palette[idx % palette.length],
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          borderWidth: 2,
+          pointRadius: 3
+        }));
+      }
+
+      destroyChart('trend');
+      state.charts.trend = new Chart(document.getElementById('chartTrend'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtFull(ctx.parsed.y)}` } }
+          },
+          scales: {
+            y: {
+              ticks: { callback: (v) => fmtCompact(v) },
+              grid: { color: '#EFECE5' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. 本週各店品類結構堆疊圖
+      const storeStats = stores.map(s => ({ name: shortStore(s), ...sumDaily(filterByRange(cw.start, cw.end, s)) }));
+      destroyChart('mix');
+      state.charts.mix = new Chart(document.getElementById('chartMix'), {
+        type: 'bar',
+        data: {
+          labels: storeStats.map(x => x.name),
+          datasets: [
+            { label: 'AIoT', data: storeStats.map(x => x.aiotGmv), backgroundColor: '#1E1D1B', borderRadius: 4 },
+            { label: '手機', data: storeStats.map(x => x.phoneGmv), backgroundColor: '#FF6900', borderRadius: 4 },
+            { label: '平板', data: storeStats.map(x => x.padGmv), backgroundColor: '#94A3B8', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtFull(ctx.parsed.y)}` } }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, ticks: { callback: (v) => fmtCompact(v) }, grid: { color: '#EFECE5' } }
+          }
+        }
+      });
+
+      // 3. 客流與轉化率
+      destroyChart('traffic');
+      state.charts.traffic = new Chart(document.getElementById('chartTraffic'), {
+        type: 'bar',
+        data: {
+          labels: storeStats.map(x => x.name),
+          datasets: [
+            {
+              type: 'bar',
+              label: '進店客流 (人)',
+              data: storeStats.map(x => x.traffic),
+              backgroundColor: 'rgba(30, 29, 27, 0.82)',
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: '轉化率 (%)',
+              data: storeStats.map(x => Number(x.convRate.toFixed(2))),
+              borderColor: '#FF6900',
+              backgroundColor: '#FF6900',
+              borderWidth: 2.5,
+              tension: 0.25,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false } },
+            y: { position: 'left', grid: { color: '#EFECE5' }, title: { display: true, text: '進店客流' } },
+            y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + '%' }, title: { display: true, text: '轉化率' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================
+    // 分頁 4：生態產品 12 品類 & 新品追蹤
+    // =========================================================
+    function renderEcoTab() {
+      const stores = state.data.stores || [];
+      const cw = state.validWeeks[state.selectedWeekIdx];
+      const pw = state.validWeeks[state.selectedWeekIdx + 1];
+      if (!cw) return;
+
+      // 門店快選按鈕
+      const pillsEl = document.getElementById('ecoStorePills');
+      pillsEl.innerHTML = ['ALL', ...stores].map(s => {
+        const label = s === 'ALL' ? '全部門店 (4)' : shortStore(s);
+        const active = state.ecoStoreFilter === s ? 'active' : '';
+        return `<button class="pill-btn ${active}" data-store="${s}">${label}</button>`;
+      }).join('');
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ecoStoreFilter = btn.dataset.store;
+          renderEcoTab();
+        });
+      });
+
+      const filterIdx = state.ecoStoreFilter === 'ALL' ? -1 : stores.indexOf(state.ecoStoreFilter);
+      renderNewProductsSection(stores, filterIdx, cw, pw);
+      renderEco12Section(stores, filterIdx, cw, pw);
+    }
+
+    function renderNewProductsSection(stores, filterIdx, cw, pw) {
+      const np = state.data.newProducts || { models: [], targets: {}, daily: [] };
+      const models = np.models || [];
+      const rows = np.daily || [];
+
+      if (models.length === 0) {
+        document.getElementById('npCardsGrid').innerHTML = '<p class="panel-sub">「參數」工作表尚未設定新品目標。</p>';
+        return;
+      }
+
+      const targetStores = filterIdx === -1 ? stores : [stores[filterIdx]];
+      let totalStoreTarget = 0;
+      let totalCumAllModels = 0;
+
+      const modelCardsHtml = models.map((modelName, mIdx) => {
+        let wCurr = 0, wPrev = 0, cumQty = 0, cumAmt = 0, tgt = 0;
+        targetStores.forEach(s => {
+          const tObj = np.targets[s];
+          if (tObj && tObj.models && tObj.models[mIdx] !== undefined) tgt += tObj.models[mIdx];
+        });
+
+        rows.forEach(r => {
+          // r = [date, storeIdx, modelIdx, qty, amt]
+          if (r[2] !== mIdx) return;
+          if (filterIdx !== -1 && r[1] !== filterIdx) return;
+          cumQty += r[3];
+          cumAmt += r[4];
+          if (r[0] >= cw.start && r[0] <= cw.end) wCurr += r[3];
+          if (pw && r[0] >= pw.start && r[0] <= pw.end) wPrev += r[3];
+        });
+
+        totalCumAllModels += cumQty;
+        const pct = tgt > 0 ? (cumQty / tgt) * 100 : 0;
+        const d = calcDelta(wCurr, wPrev);
+        const cls = rateClass(pct);
+        return `
+          <div class="np-card">
+            <div class="np-head">
+              <span class="np-model">${modelName}</span>
+              <span class="rate-pill ${cls}">累計達成 ${pct.toFixed(1)}%</span>
+            </div>
+            <div class="np-stats">
+              <div>
+                <div class="np-stat-lbl">本週 (${cw.code})</div>
+                <div class="np-stat-num">${fmtInt(wCurr)} 台</div>
+                <div class="metric-row-sub">上週 ${fmtInt(wPrev)} · <span class="delta ${d.cls}">${d.text}</span></div>
+              </div>
+              <div>
+                <div class="np-stat-lbl">累計銷量 / 目標</div>
+                <div class="np-stat-num">${fmtInt(cumQty)} <span style="font-size:13px;color:var(--text-muted);">/ ${fmtInt(tgt)}</span></div>
+                <div class="metric-row-sub">剩餘 ${Math.max(0, tgt - cumQty)} 台</div>
+              </div>
+              <div>
+                <div class="np-stat-lbl">累計金額</div>
+                <div class="np-stat-num" style="font-size:16px;">${fmtCompact(cumAmt)}</div>
+                <div class="metric-row-sub">${fmtFull(cumAmt)}</div>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill accent" style="width:${Math.min(100, pct)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      targetStores.forEach(s => {
+        const tObj = np.targets[s];
+        if (tObj) totalStoreTarget += tObj.storeTarget || 0;
+      });
+      const combinedPct = totalStoreTarget > 0 ? (totalCumAllModels / totalStoreTarget) * 100 : 0;
+      document.getElementById('npStoreBadge').textContent =
+        `${filterIdx === -1 ? '4 店合計' : shortStore(stores[filterIdx])}店目標綜合達成：${fmtInt(totalCumAllModels)} / ${fmtInt(totalStoreTarget)} 台（${combinedPct.toFixed(1)}%）`;
+      document.getElementById('npCardsGrid').innerHTML = modelCardsHtml;
+
+      // 各店新品達成對照表
+      const headEl = document.getElementById('npTableHead');
+      headEl.innerHTML = `
+        <th>門店</th>
+        ${models.map(m => `<th>${m}<br><span style="font-weight:400;">本週 / 累計(目標)</span></th>`).join('')}
+        <th>合計累計 / 店目標</th>
+        <th>綜合達成率</th>
+      `;
+
+      let grandCum = 0, grandTgt = 0;
+      const bodyRows = stores.map((s, sIdx) => {
+        const tObj = np.targets[s] || { models: [], storeTarget: 0 };
+        let sCumTotal = 0;
+        const cols = models.map((m, mIdx) => {
+          let wq = 0, cq = 0;
+          rows.forEach(r => {
+            if (r[1] === sIdx && r[2] === mIdx) {
+              cq += r[3];
+              if (r[0] >= cw.start && r[0] <= cw.end) wq += r[3];
+            }
+          });
+          sCumTotal += cq;
+          const mt = tObj.models[mIdx] || 0;
+          const mp = mt > 0 ? (cq / mt * 100).toFixed(0) + '%' : '-';
+          return `<td><strong>${cq}</strong> / ${mt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${wq} 台</div></td>`;
+        }).join('');
+
+        const st = tObj.storeTarget || 0;
+        grandCum += sCumTotal;
+        grandTgt += st;
+        const sp = st > 0 ? (sCumTotal / st) * 100 : 0;
+        const cls = rateClass(sp);
+        return `
+          <tr>
+            <td><strong>${shortStore(s)}</strong></td>
+            ${cols}
+            <td><strong>${sCumTotal}</strong> / ${st} 台</td>
+            <td><span class="rate-pill ${cls}">${sp.toFixed(1)}%</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const modelTotCols = models.map((m, mIdx) => {
+        let mWeek = 0, mCum = 0, mTgt = 0;
+        stores.forEach((s, sIdx) => {
+          const tObj = np.targets[s];
+          if (tObj && tObj.models && tObj.models[mIdx] !== undefined) mTgt += tObj.models[mIdx];
+          rows.forEach(r => {
+            if (r[1] === sIdx && r[2] === mIdx) {
+              mCum += r[3];
+              if (r[0] >= cw.start && r[0] <= cw.end) mWeek += r[3];
+            }
+          });
+        });
+        const mp = mTgt > 0 ? (mCum / mTgt * 100).toFixed(0) + '%' : '-';
+        return `<td>${mCum} / ${mTgt} <span class="metric-row-sub">(${mp})</span><div class="metric-row-sub">本週 ${mWeek} 台</div></td>`;
+      }).join('');
+
+      const gp = grandTgt > 0 ? (grandCum / grandTgt) * 100 : 0;
+      document.getElementById('npTableBody').innerHTML = bodyRows + `
+        <tr class="total-row">
+          <td>4 店合計</td>
+          ${modelTotCols}
+          <td>${grandCum} / ${grandTgt} 台</td>
+          <td><span class="rate-pill ${rateClass(gp)}">${gp.toFixed(1)}%</span></td>
+        </tr>
+      `;
+    }
+
+    function renderEco12Section(stores, filterIdx, cw, pw) {
+      const cats = state.data.ecoCategories || [];
+      const rows = state.data.ecoDaily || [];
+
+      // 計算本月同天數 MTD 區間（例如 12/01~12/06 對比 11/01~11/06）
+      const m = state.selectedMonth;
+      const [yy, mm] = m.split('-').map(Number);
+      const mDailyDates = (state.data.daily || []).filter(r => r.d.startsWith(m)).map(r => r.d).sort();
+      const latestDay = mDailyDates.length ? Number(mDailyDates[mDailyDates.length - 1].slice(8, 10)) : 31;
+      const pad = (n) => String(n).padStart(2, '0');
+
+      const curMStart = `${m}-01`;
+      const curMEnd = `${m}-${pad(latestDay)}`;
+      const prevYear = mm === 1 ? yy - 1 : yy;
+      const prevMon = mm === 1 ? 12 : mm - 1;
+      const prevMaxDay = new Date(prevYear, prevMon, 0).getDate();
+      const prevMStart = `${prevYear}-${pad(prevMon)}-01`;
+      const prevMEnd = `${prevYear}-${pad(prevMon)}-${pad(Math.min(latestDay, prevMaxDay))}`;
+
+      document.getElementById('ecoPeriodSub').textContent =
+        `週對比：${cw.code} (${cw.range}) vs ${pw ? pw.code : '--'} ｜ 月同天數 MTD：${curMStart.slice(5)}~${curMEnd.slice(5)} vs ${prevMStart.slice(5)}~${prevMEnd.slice(5)}`;
+
+      const stats = cats.map((name, idx) => ({
+        idx, name,
+        wQty: 0, wAmt: 0, pwQty: 0, pwAmt: 0,
+        mQty: 0, mAmt: 0, pmQty: 0, pmAmt: 0
+      }));
+
+      rows.forEach(r => {
+        // r = [date, storeIdx, catIdx, qty, amt]
+        if (filterIdx !== -1 && r[1] !== filterIdx) return;
+        const st = stats[r[2]];
+        if (!st) return;
+        const d = r[0];
+        if (d >= cw.start && d <= cw.end) { st.wQty += r[3]; st.wAmt += r[4]; }
+        if (pw && d >= pw.start && d <= pw.end) { st.pwQty += r[3]; st.pwAmt += r[4]; }
+        if (d >= curMStart && d <= curMEnd) { st.mQty += r[3]; st.mAmt += r[4]; }
+        if (d >= prevMStart && d <= prevMEnd) { st.pmQty += r[3]; st.pmAmt += r[4]; }
+      });
+
+      const sortMode = document.getElementById('ecoSortSelect').value;
+      const displayList = [...stats];
+      if (sortMode === 'weekAmt') displayList.sort((a, b) => b.wAmt - a.wAmt);
+      else if (sortMode === 'weekQty') displayList.sort((a, b) => b.wQty - a.wQty);
+      else if (sortMode === 'wowAmt') displayList.sort((a, b) => calcDelta(b.wAmt, b.pwAmt).raw - calcDelta(a.wAmt, a.pwAmt).raw);
+
+      const tot = { wQty: 0, wAmt: 0, pwQty: 0, pwAmt: 0, mQty: 0, mAmt: 0, pmQty: 0, pmAmt: 0 };
+      const html = displayList.map(x => {
+        tot.wQty += x.wQty; tot.wAmt += x.wAmt; tot.pwQty += x.pwQty; tot.pwAmt += x.pwAmt;
+        tot.mQty += x.mQty; tot.mAmt += x.mAmt; tot.pmQty += x.pmQty; tot.pmAmt += x.pmAmt;
+        const dWAmt = calcDelta(x.wAmt, x.pwAmt);
+        const dWQty = calcDelta(x.wQty, x.pwQty);
+        const dMAmt = calcDelta(x.mAmt, x.pmAmt);
+        return `
+          <tr>
+            <td><strong>${x.name}</strong></td>
+            <td>${fmtInt(x.wQty)} <span class="metric-row-sub">(上週 ${fmtInt(x.pwQty)})</span></td>
+            <td title="${fmtFull(x.wAmt)}"><strong>${fmtCompact(x.wAmt)}</strong></td>
+            <td class="metric-row-sub">${fmtCompact(x.pwAmt)}</td>
+            <td><span class="delta ${dWAmt.cls}">${dWAmt.text}</span></td>
+            <td><span class="delta ${dWQty.cls}">${dWQty.text}</span></td>
+            <td>${fmtCompact(x.mAmt)} <span class="metric-row-sub">(${fmtInt(x.mQty)}件)</span></td>
+            <td class="metric-row-sub">${fmtCompact(x.pmAmt)} (${fmtInt(x.pmQty)}件)</td>
+            <td><span class="delta ${dMAmt.cls}">${dMAmt.text}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const tWAmt = calcDelta(tot.wAmt, tot.pwAmt);
+      const tWQty = calcDelta(tot.wQty, tot.pwQty);
+      const tMAmt = calcDelta(tot.mAmt, tot.pmAmt);
+
+      document.getElementById('ecoTableBody').innerHTML = html + `
+        <tr class="total-row">
+          <td>12 品類合計</td>
+          <td>${fmtInt(tot.wQty)} (上週 ${fmtInt(tot.pwQty)})</td>
+          <td>${fmtCompact(tot.wAmt)}</td>
+          <td>${fmtCompact(tot.pwAmt)}</td>
+          <td><span class="delta ${tWAmt.cls}">${tWAmt.text}</span></td>
+          <td><span class="delta ${tWQty.cls}">${tWQty.text}</span></td>
+          <td>${fmtCompact(tot.mAmt)} (${fmtInt(tot.mQty)}件)</td>
+          <td>${fmtCompact(tot.pmAmt)} (${fmtInt(tot.pmQty)}件)</td>
+          <td><span class="delta ${tMAmt.cls}">${tMAmt.text}</span></td>
+        </tr>
+      `;
+
+      // 生態 12 品類水平長條圖
+      destroyChart('eco');
+      state.charts.eco = new Chart(document.getElementById('chartEco'), {
+        type: 'bar',
+        data: {
+          labels: displayList.map(x => x.name),
+          datasets: [
+            { label: `本週 (${cw.code})`, data: displayList.map(x => x.wAmt), backgroundColor: '#1E1D1B', borderRadius: 4 },
+            { label: `上週 (${pw ? pw.code : '--'})`, data: displayList.map(x => x.pwAmt), backgroundColor: '#D6D2C7', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: {
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtFull(ctx.parsed.x)}` } }
+          },
+          scales: {
+            x: { ticks: { callback: v => fmtCompact(v) }, grid: { color: '#EFECE5' } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
