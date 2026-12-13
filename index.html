@@ -646,17 +646,12 @@
 </head>
 <body>
 
-  <!-- ===== 密碼上鎖登入畫面 ===== -->
+  <!-- ===== 密碼上鎖登入畫面（僅需輸入存取密碼） ===== -->
   <div id="lockScreen">
     <div class="lock-card">
       <div class="lock-badge">🔒 內部業績報表保護</div>
       <h1>金米 週/月報 儀表板</h1>
-      <p>數據即時連動 Google 試算表。請輸入存取密碼以解鎖營運報表。</p>
-
-      <div id="apiUrlField" class="field-group hidden">
-        <label for="inputApiUrl">Apps Script 資料網址（僅首次設定）</label>
-        <input id="inputApiUrl" class="field-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-      </div>
+      <p>請輸入存取密碼以解鎖並載入最新營運報表。</p>
 
       <div class="field-group">
         <label for="inputPassword">存取密碼</label>
@@ -665,7 +660,7 @@
 
       <button id="btnUnlock" class="btn-primary">解鎖並載入數據</button>
       <div id="lockError" class="lock-error"></div>
-      <div class="lock-hint">關閉分頁後會自動重新上鎖 · 驗證由 Google Apps Script 後端執行</div>
+      <div class="lock-hint">關閉分頁後將自動重新上鎖 · 密碼由雲端後端安全驗證</div>
     </div>
   </div>
 
@@ -674,7 +669,7 @@
     <div class="top-strip">
       <div class="top-strip-inner">
         <div class="status-pills">
-          <span class="strip-chip"><span class="live-dot"></span>已連線 · Google 試算表</span>
+          <span class="strip-chip"><span class="live-dot"></span>已連線 · 雲端數據庫</span>
           <span id="topDataRange" class="strip-chip">資料區間載入中…</span>
         </div>
         <div class="status-pills">
@@ -733,7 +728,7 @@
           <div class="panel-header">
             <div>
               <div class="panel-title">各門店月目標達成明細</div>
-              <div id="monthTableSub" class="panel-sub">對照試算表「目標」分頁與每日累積實績</div>
+              <div id="monthTableSub" class="panel-sub">對照當月各店設定目標與每日累積實績</div>
             </div>
           </div>
           <div class="table-wrap">
@@ -808,7 +803,7 @@
           <div class="panel-header">
             <div>
               <div class="panel-title">重點新品銷售追蹤</div>
-              <div id="npHeaderSub" class="panel-sub">自動讀取「參數」表新品目標，精準排除保護殼配件</div>
+              <div id="npHeaderSub" class="panel-sub">追蹤重點新品單機銷量與目標達成率（已自動排除保護殼配件）</div>
             </div>
             <div id="npStoreBadge" class="range-badge">--</div>
           </div>
@@ -870,16 +865,16 @@
     </main>
   </div>
 
-  <div id="loadingToast" class="loading-toast hidden">正在從試算表同步最新數據…</div>
+  <div id="loadingToast" class="loading-toast hidden">正在同步最新營運數據…</div>
 
   <script>
     /**
      * ============================================================
-     * 【唯一要改的地方】請把你部署 Apps Script 拿到的 /exec 網址貼在下方引號內
-     * 範例：const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxxxx/exec';
+     * 【唯一要改的地方】請把你的資料接口網址（Apps Script /exec 網址或 Cloudflare Worker 網址）貼在下方引號內
+     * 範例：const API_URL = 'https://script.google.com/macros/s/AKfycbxxxx/exec';
      * ============================================================
      */
-    const DEFAULT_API_URL = '請貼上你的_APPS_SCRIPT_EXEC_網址';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyptQ1hkGZ7H-q00s_o7Nvu1QF62srRef_upA36b3lPrft0-XcH7sAjyx1jEvj3xJTP/exec';
 
     // ===== 狀態管理 =====
     const state = {
@@ -947,15 +942,7 @@
 
     // ===== 初始化與密碼登入 =====
     function init() {
-      const configured = DEFAULT_API_URL && DEFAULT_API_URL.startsWith('https://');
-      const savedUrl = localStorage.getItem('jinmi_api_url') || '';
-      state.apiUrl = configured ? DEFAULT_API_URL : savedUrl;
-
-      if (!configured) {
-        document.getElementById('apiUrlField').classList.remove('hidden');
-        if (savedUrl) document.getElementById('inputApiUrl').value = savedUrl;
-      }
-
+      state.apiUrl = (API_URL && API_URL.startsWith('https://')) ? API_URL.trim() : '';
       bindEvents();
 
       // 若同一分頁已有解鎖紀錄，自動載入
@@ -1016,14 +1003,9 @@
       const errEl = document.getElementById('lockError');
       errEl.style.display = 'none';
 
-      if (!DEFAULT_API_URL.startsWith('https://')) {
-        const typedUrl = document.getElementById('inputApiUrl').value.trim();
-        if (!typedUrl.startsWith('https://script.google.com/')) {
-          showLockError('請貼上正確的 Google Apps Script 網頁應用程式網址（結尾為 /exec）');
-          return;
-        }
-        state.apiUrl = typedUrl;
-        localStorage.setItem('jinmi_api_url', typedUrl);
+      if (!state.apiUrl) {
+        showLockError('系統尚未完成連線設定，請聯繫管理員。');
+        return;
       }
 
       const pwd = document.getElementById('inputPassword').value.trim();
@@ -1040,15 +1022,18 @@
       const toast = document.getElementById('loadingToast');
       if (fromLock) {
         btn.disabled = true;
-        btn.textContent = '驗證並讀取試算表中…';
+        btn.textContent = '驗證並載入數據中…';
       } else {
         toast.classList.remove('hidden');
       }
 
       try {
-        const sep = state.apiUrl.includes('?') ? '&' : '?';
-        const url = `${state.apiUrl}${sep}key=${encodeURIComponent(state.password)}&_t=${Date.now()}`;
-        const res = await fetch(url, { method: 'GET' });
+        // 使用 POST + text/plain 傳送密碼（避免觸發 CORS 預檢，且密碼不出現於網址列）
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: state.password })
+        });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
 
@@ -1073,7 +1058,7 @@
         updateHeaderBadges();
         renderActiveTab();
       } catch (err) {
-        const msg = '無法連線至 Apps Script，請確認網址正確且部署權限已設為「任何人」。(' + err.message + ')';
+        const msg = '資料載入失敗，請檢查網路連線或聯繫管理員。(' + err.message + ')';
         if (fromLock) showLockError(msg);
         else alert(msg);
       } finally {
